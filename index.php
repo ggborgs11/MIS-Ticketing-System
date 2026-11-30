@@ -29,6 +29,19 @@ if ($page==='logout') { session_destroy(); redirect('index.php?page=login'); }
 require_login(); $me=user(); $role=$me['role'];
 require __DIR__.'/includes/parts_workflow.php';
 
+if ($page==='push_subscribe' && $_SERVER['REQUEST_METHOD']==='POST') {
+    header('Content-Type: application/json; charset=utf-8');
+    $endpoint=trim($_POST['endpoint']??''); $p256dh=trim($_POST['p256dh']??''); $auth=trim($_POST['auth']??'');
+    if (!filter_var($endpoint,FILTER_VALIDATE_URL) || !str_starts_with($endpoint,'https://') || $p256dh==='' || $auth==='') {
+        http_response_code(400); echo json_encode(['ok'=>false,'error'=>'Invalid subscription data.']); exit;
+    }
+    $hash=hash('sha256',$endpoint);
+    $s=$pdo->prepare('INSERT INTO push_subscriptions (user_id,endpoint,endpoint_hash,p256dh,auth) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id),p256dh=VALUES(p256dh),auth=VALUES(auth)');
+    $s->execute([(int)$me['id'],$endpoint,$hash,$p256dh,$auth]);
+    echo json_encode(['ok'=>true]); exit;
+}
+
+
 if ($page==='create_ticket' && $_SERVER['REQUEST_METHOD']==='POST') {
     $title=trim($_POST['title']??''); $description=trim($_POST['description']??''); $priority=$_POST['priority']??'normal';
     if ($title!=='' && $description!=='' && in_array($priority,['low','normal','high','urgent'],true)) {
