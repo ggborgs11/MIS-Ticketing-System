@@ -85,7 +85,7 @@ function send_browser_push(PDO $pdo, int $userId, string $title, string $message
     $autoload=__DIR__.'/../vendor/autoload.php';
     if (!is_file($autoload)) { error_log('MIS Ticketing push unavailable: vendor/autoload.php missing.'); return; }
     require_once $autoload;
-    if (!class_exists(\Minishlink\\WebPush\\WebPush::class)) { error_log('MIS Ticketing push unavailable: minishlink/web-push missing.'); return; }
+    if (!class_exists(\Minishlink\WebPush\WebPush::class)) { error_log('MIS Ticketing push unavailable: minishlink/web-push missing.'); return; }
     $s=$pdo->prepare('SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=?');
     $s->execute([$userId]);
     $subscriptions=$s->fetchAll();
@@ -96,11 +96,11 @@ function send_browser_push(PDO $pdo, int $userId, string $title, string $message
             'publicKey'=>(string)($push['public_key'] ?? ''),
             'privateKey'=>(string)($push['private_key'] ?? ''),
         ]];
-        $webPush=new \Minishlink\\WebPush\\WebPush($auth);
+        $webPush=new \Minishlink\WebPush\WebPush($auth);
         $payload=json_encode(['title'=>$title,'body'=>$message,'url'=>ticket_link($ticketId),'tag'=>'ticket-'.$ticketId],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
         foreach ($subscriptions as $sub) {
             $webPush->queueNotification(
-                \Minishlink\\WebPush\\Subscription::create([
+                \Minishlink\WebPush\Subscription::create([
                     'endpoint'=>$sub['endpoint'],
                     'publicKey'=>$sub['p256dh'],
                     'authToken'=>$sub['auth'],
