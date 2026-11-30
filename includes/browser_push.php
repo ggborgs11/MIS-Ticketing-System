@@ -1,5 +1,18 @@
 <?php
 /** Web Push delivery. Email is deliberately not used. */
+function ticket_link(int $ticketId): string {
+    global $config;
+    $base = rtrim((string)($config['app_url'] ?? ''), '/');
+    if ($base === '') {
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $scheme = $https ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir = str_replace('\\\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+        $base = $scheme . '://' . $host . ($dir === '/' ? '' : rtrim($dir, '/'));
+    }
+    return rtrim($base, '/') . '/index.php?page=ticket&id=' . $ticketId;
+}
+
 function send_browser_push(PDO $pdo, int $userId, string $title, string $message, int $ticketId): void {
     global $config;
     $push = $config['web_push'] ?? [];
