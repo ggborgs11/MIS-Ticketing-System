@@ -22,9 +22,9 @@ function send_system_email(string $toEmail, string $toName, string $subject, str
     $autoload=__DIR__.'/../vendor/autoload.php';
     if (!is_file($autoload)) { error_log('MIS Ticketing email not sent: PHPMailer vendor/autoload.php is missing.'); return false; }
     require_once $autoload;
-    if (!class_exists(\\PHPMailer\\PHPMailer\\PHPMailer::class)) { error_log('MIS Ticketing email not sent: PHPMailer is unavailable.'); return false; }
+    if (!class_exists(\PHPMailer\PHPMailer\PHPMailer::class)) { error_log('MIS Ticketing email not sent: PHPMailer is unavailable.'); return false; }
     try {
-        $mail=new \\PHPMailer\\PHPMailer\\PHPMailer(true);
+        $mail=new \PHPMailer\PHPMailer\PHPMailer(true);
         $mail->isSMTP();
         $mail->Host=(string)($smtp['host'] ?? '');
         $mail->SMTPAuth=true;
@@ -32,8 +32,8 @@ function send_system_email(string $toEmail, string $toName, string $subject, str
         $mail->Password=(string)($smtp['password'] ?? '');
         $mail->Port=(int)($smtp['port'] ?? 465);
         $encryption=strtolower((string)($smtp['encryption'] ?? 'ssl'));
-        if ($encryption==='ssl') $mail->SMTPSecure=\\PHPMailer\\PHPMailer\\PHPMailer::ENCRYPTION_SMTPS;
-        elseif ($encryption==='tls') $mail->SMTPSecure=\\PHPMailer\\PHPMailer\\PHPMailer::ENCRYPTION_STARTTLS;
+        if ($encryption==='ssl') $mail->SMTPSecure=\PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
+        elseif ($encryption==='tls') $mail->SMTPSecure=\PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
         else $mail->SMTPSecure='';
         $mail->CharSet='UTF-8';
         $mail->setFrom((string)($smtp['from_email'] ?? $smtp['username'] ?? ''),(string)($smtp['from_name'] ?? 'YUMEX PHILIPPINES CORPORATION MIS TICKETING'));
