@@ -14,6 +14,20 @@ A role-based ticket approval workflow for Department Head → Admin → Final Ap
 4. Visit `/setup.php` once to create the first Superuser. Delete or rename `setup.php` immediately after successful setup.
 5. Register users. All self-registered accounts are End Users. A Superuser assigns departments and privileged roles from User Management.
 
+## Browser desktop notifications (no email / no SMTP)
+Browser push is optional and requires HTTPS (or localhost), browser permission, Composer dependencies, a service worker and VAPID keys.
+
+1. Run `composer install` in the project folder.
+2. Run `database/migrations/002_browser_push_notifications.sql` once.
+3. Generate VAPID keys with:
+   ```bash
+   php -r "require 'vendor/autoload.php'; print_r(\\Minishlink\\WebPush\\VAPID::createVapidKeys());"
+   ```
+4. In your private `config/config.php`, add a `web_push` section with `enabled` set to `true`, your generated `public_key` and `private_key`, and a real `mailto:` subject. Never commit or share the private key.
+5. Log in on each browser/device and click **Enable desktop notifications**. Each user must enable it separately. Browser and OS notification permission must be allowed.
+
+There is no SMTP or email notification code in this project. In-app notification history remains available even when desktop push is disabled.
+
 ## Notifications
 In-app notifications are generated for the Department Head on new department tickets, for the requester on each approval/rejection, for the next approval role when a ticket advances, and for IT/requester when IT updates or closes a ticket. The notification bell shows unread count; notifications are stored in MySQL.
 

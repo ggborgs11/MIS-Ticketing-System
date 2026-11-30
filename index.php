@@ -63,7 +63,7 @@ if ($page==='it_update' && $_SERVER['REQUEST_METHOD']==='POST') {
     require_role(['it']); $id=(int)$_POST['ticket_id']; $status=$_POST['status']??'in_progress'; $note=trim($_POST['note']??'');
     if (in_array($status,['in_progress','closed'],true)) {
         $s=$pdo->prepare('SELECT * FROM tickets WHERE id=? AND status IN (\'pending_it\',\'in_progress\')'); $s->execute([$id]); $t=$s->fetch();
-        if ($t) { $pdo->prepare('UPDATE tickets SET status=?,closed_at='.($status==='closed'?'NOW()':'NULL').' WHERE id=?')->execute([$status,$id]); $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],$status,$note,$t['status'],$status]); notify_user($pdo,(int)$t['requester_id'],'$id'=== ''?0:$id,'Ticket update',ticket_ref($id).' status: '.status_label($status)); }
+        if ($t) { $pdo->prepare('UPDATE tickets SET status=?,closed_at='.($status==='closed'?'NOW()':'NULL').' WHERE id=?')->execute([$status,$id]); $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],$status,$note,$t['status'],$status]); notify_user($pdo,(int)$t['requester_id'],$id,'Ticket update',ticket_ref($id).' status: '.status_label($status)); }
     }
     redirect('index.php?page=ticket&id='.$id);
 }

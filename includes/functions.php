@@ -10,9 +10,12 @@ function verify_csrf(): void {
 function user(): ?array { return $_SESSION['user'] ?? null; }
 function require_login(): void { if (!user()) redirect('index.php?page=login'); }
 function require_role(array $roles): void { require_login(); if (!in_array(user()['role'], $roles, true)) { http_response_code(403); exit('You are not authorized to access this page.'); } }
+require_once __DIR__ . '/browser_push.php';
+
 function notify_user(PDO $pdo, int $userId, int $ticketId, string $title, string $message): void {
     $s=$pdo->prepare('INSERT INTO notifications (user_id,ticket_id,title,message) VALUES (?,?,?,?)');
     $s->execute([$userId,$ticketId,$title,$message]);
+    send_browser_push($pdo, $userId, $title, $message, $ticketId);
 }
 function notify_role(PDO $pdo, string $role, ?int $departmentId, int $ticketId, string $title, string $message): void {
     $sql='SELECT id FROM users WHERE role=? AND is_active=1'; $args=[$role];
@@ -32,7 +35,13 @@ function layout_header(string $title): void {
         if ($u['role']==='superuser') echo '<a href="index.php?page=users">Users</a>';
         echo '<span class="who">'.e($u['full_name']).' · '.e(status_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
     } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
-    echo '</nav></header><main class="wrap">';
+    echo '</nav></header>';
+    $publicKey = (string)($config['web_push']['public_key'] ?? '');
+    if ($u && !empty($config['web_push']['enabled']) && $publicKey !== '') {
+        echo '<div class="push-tools"><button type="button" id="enable-push" class="small">Enable desktop notifications</button><span id="push-status" role="status">Desktop notifications are not enabled on this browser.</span></div>';
+        echo '<script src="assets/push.js" defer data-public-key="'.e($publicKey).'"></script>';
+    }
+    echo '<main class="wrap">';
 }
 function layout_footer(): void { echo '</main><footer>MIS Ticketing System</footer></body></html>'; }
 function get_departments(PDO $pdo): array { return $pdo->query('SELECT id,name FROM departments ORDER BY name')->fetchAll(); }
