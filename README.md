@@ -48,3 +48,17 @@ New → Department Head → Admin → Final Approval → IT → Closed. If IT ne
 - Rejections return the ticket to IT with required remarks; the ticket remains open.
 - Once Final Approval approves, Admin records fulfilment / receipt details. The ticket then returns to IT for installation, testing and closure.
 - For an existing installation, run `database/migrations/001_parts_replacement_workflow.sql` if it has not already been applied, then run `database/migrations/002_email_notifications.sql` once to add the nullable user email column. These migrations preserve existing users and tickets. New installations can import the updated `database/schema.sql`.
+
+## Free browser push notifications (no email required)
+Browser push alerts use the Web Push API, a service worker and VAPID. There is no per-notification provider fee. Browser/OS permission is required, and the website must be served over HTTPS. Delivery depends on the browser, operating system and network; users should allow notifications for this site.
+
+1. Install dependencies in the project directory: `composer install --no-dev`. This installs PHPMailer (if used) and Minishlink Web Push.
+2. Generate a VAPID key pair once on a trusted PHP 8.1+ computer with Composer installed: `vendor/bin/web-push generate:vapid`. Keep the private key secret and copy the public/private values into the server-only `config/config.php` under `web_push`. Set `enabled` to `true`. Set `subject` to a monitored contact URI such as `mailto:it@yourdomain.com`.
+3. For an existing database, run `database/migrations/003_browser_push_notifications.sql` once. New installations get the table from `database/schema.sql`.
+4. Upload `service-worker.js` and `assets/push-notifications.js` with the application files. The service worker must be reachable at the application subfolder root (for example `https://example.com/ticketing/service-worker.js`).
+5. Sign in on each employee's computer using Chrome or Edge, then click **Enable desktop notifications** and allow the browser permission. Each user must enable notifications separately on each browser/device they use.
+6. Test by creating a ticket. The Department Head's subscribed computer should receive the alert. Test each approval transition and the parts workflow.
+
+Subscriptions are tied to the signed-in user. When the user signs out, the browser subscription remains registered to that user on that computer; sign out does not automatically transfer it to another user. A user can disable notifications from the browser's site settings. Push messages are sent only to subscribed users who receive the existing in-app notification event.
+
+VAPID private keys must never be committed to GitHub. Browser push is independent of SMTP; you can leave email disabled. Delivery is best-effort and is not a substitute for users checking their ticket queues.
