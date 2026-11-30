@@ -27,6 +27,7 @@ if ($page==='register') {
 }
 if ($page==='logout') { session_destroy(); redirect('index.php?page=login'); }
 require_login(); $me=user(); $role=$me['role'];
+require __DIR__.'/includes/parts_workflow.php';
 
 if ($page==='create_ticket' && $_SERVER['REQUEST_METHOD']==='POST') {
     $title=trim($_POST['title']??''); $description=trim($_POST['description']??''); $priority=$_POST['priority']??'normal';
@@ -92,7 +93,7 @@ if ($page==='ticket') {
         echo '<form method="post" action="index.php?page=decision" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="ticket_id" value="'.$id.'"><label>Remarks (required for rejection)<textarea name="remark"></textarea></label><button name="action" value="approve">Approve</button><button class="danger" name="action" value="reject">Reject</button></form>';
     }
     if ($role==='it' && in_array($t['status'],['pending_it','in_progress'],true)) echo '<form method="post" action="index.php?page=it_update" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="ticket_id" value="'.$id.'"><label>Update<select name="status"><option value="in_progress">In progress</option><option value="closed">Closed</option></select></label><label>Work notes<textarea name="note"></textarea></label><button>Save update</button></form>';
-    echo '</div><h2>History</h2><div class="panel"><table><tr><th>Date</th><th>Action</th><th>Remarks</th></tr>';
+    echo '</div>'; render_parts_panel($pdo,$t,$me); echo '<h2>History</h2><div class="panel"><table><tr><th>Date</th><th>Action</th><th>Remarks</th></tr>';
     $h=$pdo->prepare('SELECT h.*,u.full_name FROM ticket_history h JOIN users u ON u.id=h.user_id WHERE ticket_id=? ORDER BY h.created_at DESC'); $h->execute([$id]); foreach($h as $x) echo '<tr><td>'.e($x['created_at']).'</td><td>'.e($x['action']).' · '.e($x['full_name']).'</td><td>'.e($x['remarks']).'</td></tr>';
     echo '</table></div>'; layout_footer(); exit;
 }
@@ -122,8 +123,8 @@ echo '<div class="stats">'; foreach($counts as $c) echo '<div class="stat"><span
 $where='1=1'; $args=[];
 if ($role==='end_user') { $where.=' AND t.requester_id=?'; $args[]=$me['id']; }
 elseif ($role==='department_head') { $where.=' AND t.department_id=?'; $args[]=$me['department_id']; }
-elseif ($role==='admin') $where.=" AND t.status='pending_admin'";
-elseif ($role==='final_approval') $where.=" AND t.status='pending_final'";
+elseif ($role==='admin') $where.=" AND t.status IN ('pending_admin','pending_parts_admin','pending_parts_fulfilment')";
+elseif ($role==='final_approval') $where.=" AND t.status IN ('pending_final','pending_parts_final')";
 elseif ($role==='it') $where.=" AND t.status IN ('pending_it','in_progress')";
 elseif ($role==='department_head') $where.=" AND t.status='pending_department'";
 $sql='SELECT t.*,u.full_name requester,d.name department FROM tickets t JOIN users u ON u.id=t.requester_id LEFT JOIN departments d ON d.id=t.department_id WHERE '.$where.' ORDER BY t.created_at DESC LIMIT 100';
