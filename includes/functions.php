@@ -26,7 +26,7 @@ function layout_header(string $title): void {
     $u=user(); global $config,$pdo;
     $unread=0;
     if ($u) { $q=$pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0'); $q->execute([$u['id']]); $unread=(int)$q->fetchColumn(); }
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).' · MIS Ticketing</title><link rel="stylesheet" href="assets/style.css"></head><body><header class="top"><a class="brand" href="index.php">MIS Ticketing</a><nav>';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.e($title).' · YUMEX PHILIPPINES CORPORATION MIS TICKETING</title><link rel="stylesheet" href="assets/style.css"></head><body><header class="top"><a class="brand" href="index.php">YUMEX PHILIPPINES CORPORATION MIS TICKETING</a><nav>';
     if ($u) {
         echo '<a href="index.php">Dashboard</a><a href="index.php?page=tickets">Tickets</a><a href="index.php?page=notifications">Notifications <span class="count">'.($unread?:'').'</span></a><a href="index.php?page=reports">History / Reports</a>';
         if ($u['role']==='superuser') echo '<a href="index.php?page=users">Users</a>';
@@ -34,5 +34,5 @@ function layout_header(string $title): void {
     } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
     echo '</nav></header><main class="wrap">';
 }
-function layout_footer(): void { echo '</main><footer>MIS Ticketing System</footer></body></html>'; }
+function layout_footer(): void { echo '</main><footer>YUMEX PHILIPPINES CORPORATION MIS TICKETING</footer></body></html>'; }
 function get_departments(PDO $pdo): array { return $pdo->query('SELECT id,name FROM departments ORDER BY name')->fetchAll(); }
