@@ -76,10 +76,52 @@ function send_ticket_notification_email(PDO $pdo, int $userId, int $ticketId, st
     $plain="Hello ".$recipient['full_name'].",\n\n".$title."\n".$message."\nTicket: ".$reference."\nSubject: ".($ticket['title'] ?? '')."\nOpen ticket: ".$link;
     send_system_email($recipient['email'],$recipient['full_name'],$subject,$html,$plain);
 }
+
+/** Send a Web Push alert to every browser subscribed by this user. */
+function send_browser_push(PDO $pdo, int $userId, string $title, string $message, int $ticketId): void {
+    global $config;
+    $push=$config['web_push'] ?? [];
+    if (empty($push['enabled'])) return;
+    $autoload=__DIR__.'/../vendor/autoload.php';
+    if (!is_file($autoload)) { error_log('MIS Ticketing push unavailable: vendor/autoload.php missing.'); return; }
+    require_once $autoload;
+    if (!class_exists(\\Minishlink\\WebPush\\WebPush::class)) { error_log('MIS Ticketing push unavailable: minishlink/web-push missing.'); return; }
+    $s=$pdo->prepare('SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=?');
+    $s->execute([$userId]);
+    $subscriptions=$s->fetchAll();
+    if (!$subscriptions) return;
+    try {
+        $auth=['VAPID'=>[
+            'subject'=>(string)($push['subject'] ?? 'mailto:admin@example.com'),
+            'publicKey'=>(string)($push['public_key'] ?? ''),
+            'privateKey'=>(string)($push['private_key'] ?? ''),
+        ]];
+        $webPush=new \\Minishlink\\WebPush\\WebPush($auth);
+        $payload=json_encode(['title'=>$title,'body'=>$message,'url'=>ticket_link($ticketId),'tag'=>'ticket-'.$ticketId],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
+        foreach ($subscriptions as $sub) {
+            $webPush->queueNotification(
+                \\Minishlink\\WebPush\\Subscription::create([
+                    'endpoint'=>$sub['endpoint'],
+                    'publicKey'=>$sub['p256dh'],
+                    'authToken'=>$sub['auth'],
+                ]),
+                $payload
+            );
+        }
+        foreach ($webPush->flush() as $report) {
+            if (!$report->isSuccess()) {
+                if ($report->isSubscriptionExpired()) $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint=?')->execute([$report->getEndpoint()]);
+                else error_log('MIS Ticketing push failed: '.$report->getReason());
+            }
+        }
+    } catch (\\Throwable $e) { error_log('MIS Ticketing push error: '.$e->getMessage()); }
+}
+
 function notify_user(PDO $pdo, int $userId, int $ticketId, string $title, string $message): void {
     $s=$pdo->prepare('INSERT INTO notifications (user_id,ticket_id,title,message) VALUES (?,?,?,?)');
     $s->execute([$userId,$ticketId,$title,$message]);
     send_ticket_notification_email($pdo,$userId,$ticketId,$title,$message);
+    send_browser_push($pdo,$userId,$title,$message,$ticketId);
 }
 function notify_role(PDO $pdo, string $role, ?int $departmentId, int $ticketId, string $title, string $message): void {
     $sql='SELECT id FROM users WHERE role=? AND is_active=1'; $args=[$role];
@@ -100,6 +142,10 @@ function layout_header(string $title): void {
         echo '<span class="who">'.e($u['full_name']).' · '.e(status_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
     } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
     echo '</nav></header><main class="wrap">';
+    if ($u) {
+        $pushEnabled=!empty(($config['web_push'] ?? [])['enabled']);
+        echo '<div class="push-tools" data-push-enabled="'.($pushEnabled?'1':'0').'" data-vapid-key="'.e(($config['web_push']['public_key'] ?? '')).'" data-csrf="'.e(csrf_token()).'"><button type="button" id="enablePush" class="small">Enable desktop notifications</button><span id="pushStatus" class="muted" aria-live="polite"></span></div>';
+    }
 }
 function layout_footer(): void { echo '</main><footer>YUMEX PHILIPPINES CORPORATION MIS TICKETING</footer></body></html>'; }
 function get_departments(PDO $pdo): array { return $pdo->query('SELECT id,name FROM departments ORDER BY name')->fetchAll(); }
