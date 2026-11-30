@@ -142,6 +142,7 @@ function layout_header(string $title): void {
         echo '<span class="who">'.e($u['full_name']).' · '.e(status_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
     } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
     echo '</nav></header><main class="wrap">';
+        if ($u) echo '<script src="assets/push-notifications.js" defer></script>';
     if ($u) {
         $pushEnabled=!empty(($config['web_push'] ?? [])['enabled']);
         echo '<div class="push-tools" data-push-enabled="'.($pushEnabled?'1':'0').'" data-vapid-key="'.e(($config['web_push']['public_key'] ?? '')).'" data-csrf="'.e(csrf_token()).'"><button type="button" id="enablePush" class="small">Enable desktop notifications</button><span id="pushStatus" class="muted" aria-live="polite"></span></div>';
