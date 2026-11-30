@@ -9,6 +9,7 @@ CREATE TABLE users (
  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  full_name VARCHAR(160) NOT NULL,
  username VARCHAR(80) NOT NULL UNIQUE,
+ email VARCHAR(254) NULL,
  password_hash VARCHAR(255) NOT NULL,
  department_id INT UNSIGNED NULL,
  role ENUM('end_user','department_head','admin','final_approval','it','superuser') NOT NULL DEFAULT 'end_user',
