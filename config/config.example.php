@@ -22,4 +22,11 @@ return [
         'from_email' => 'mis-notifications@your-domain.com',
         'from_name' => 'YUMEX PHILIPPINES CORPORATION MIS TICKETING',
     ],
+    // Generate VAPID keys once and keep the private key secret on the server.
+    'web_push' => [
+        'enabled' => false,
+        'subject' => 'mailto:it@your-domain.com',
+        'public_key' => 'PASTE_VAPID_PUBLIC_KEY',
+        'private_key' => 'PASTE_VAPID_PRIVATE_KEY',
+    ],
 ];
