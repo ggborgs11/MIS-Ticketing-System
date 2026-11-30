@@ -29,4 +29,12 @@ In-app notifications are generated for the Department Head on new department tic
 - Email delivery is not configured; notifications are in-app. SMTP can be added separately.
 
 ## Workflow
-New → Department Head → Admin → Final Approval → IT → Closed. Approval actions require the matching role. Rejections return the ticket to the requester with a recorded reason.
+New → Department Head → Admin → Final Approval → IT → Closed. If IT needs a part or replacement, IT submits a request linked to the original ticket. Admin reviews it, then Final Approval authorizes it. After fulfilment is recorded, the ticket returns to IT for installation, testing and closure. Rejections return the request to IT with recorded remarks.
+
+
+## Parts / replacement workflow
+- IT can submit a parts or equipment replacement request from an eligible ticket, including item, specification, quantity, reason, estimated costs and recommendation.
+- The original ticket is put on hold and routed to Admin, then Final Approval.
+- Rejections return the ticket to IT with required remarks; the ticket remains open.
+- Once Final Approval approves, Admin records fulfilment / receipt details. The ticket then returns to IT for installation, testing and closure.
+- For an existing installation, run `database/migrations/001_parts_replacement_workflow.sql` once before using the updated application. New installations can import the updated `database/schema.sql`.
