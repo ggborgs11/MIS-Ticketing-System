@@ -17,11 +17,11 @@ if ($page==='login') {
 if ($page==='register') {
     $error='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
-        $name=trim($_POST['full_name']??''); $username=trim($_POST['username']??''); $dept=(int)($_POST['department_id']??0); $pw=$_POST['password']??'';
-        if (!$name || !$username || strlen($pw)<10 || !$dept) $error='Complete all fields. Password must be at least 10 characters.';
-        else { try { $s=$pdo->prepare("INSERT INTO users (full_name,username,password_hash,department_id,role,is_active) VALUES (?,?,?,?,'end_user',1)"); $s->execute([$name,$username,password_hash($pw,PASSWORD_DEFAULT),$dept]); redirect('index.php?page=login&registered=1'); } catch(PDOException $e) { $error='Username is already taken.'; } }
+        $name=trim($_POST['full_name']??''); $username=trim($_POST['username']??''); $email=trim($_POST['email']??''); $dept=(int)($_POST['department_id']??0); $pw=$_POST['password']??'';
+        if (!$name || !$username || !filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($pw)<10 || !$dept) $error='Complete all fields with a valid email address. Password must be at least 10 characters.';
+        else { try { $s=$pdo->prepare("INSERT INTO users (full_name,username,email,password_hash,department_id,role,is_active) VALUES (?,?,?,?,?, 'end_user',1)"); $s->execute([$name,$username,$email,password_hash($pw,PASSWORD_DEFAULT),$dept]); redirect('index.php?page=login&registered=1'); } catch(PDOException $e) { $error='Username is already taken.'; } }
     }
-    layout_header('Register'); echo '<section class="auth"><h1>Create account</h1>'.($error?'<p class="error">'.e($error).'</p>':'').'<form method="post"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><label>Full name<input name="full_name" required></label><label>Username<input name="username" required></label><label>Department<select name="department_id" required><option value="">Choose department</option>';
+    layout_header('Register'); echo '<section class="auth"><h1>Create account</h1>'.($error?'<p class="error">'.e($error).'</p>':'').'<form method="post"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><label>Full name<input name="full_name" required></label><label>Username<input name="username" required></label><label>Email address<input type="email" name="email" required autocomplete="email"></label><label>Department<select name="department_id" required><option value="">Choose department</option>';
     foreach(get_departments($pdo) as $d) echo '<option value="'.$d['id'].'">'.e($d['name']).'</option>';
     echo '</select></label><label>Password<input type="password" name="password" minlength="10" required></label><button>Create account</button></form></section>'; layout_footer(); exit;
 }
@@ -72,11 +72,11 @@ if ($page==='read_notification') { $id=(int)($_GET['id']??0); $pdo->prepare('UPD
 if ($page==='users') {
     require_role(['superuser']);
     if ($_SERVER['REQUEST_METHOD']==='POST') {
-        $id=(int)($_POST['id']??0); $newRole=$_POST['role']??'end_user'; $dept=(int)($_POST['department_id']??0); $active=isset($_POST['active'])?1:0;
+        $id=(int)($_POST['id']??0); $newRole=$_POST['role']??'end_user'; $dept=(int)($_POST['department_id']??0); $email=trim($_POST['email']??''); $active=isset($_POST['active'])?1:0;
         $allowed=['end_user','department_head','admin','final_approval','it','superuser'];
-        if (in_array($newRole,$allowed,true) && $id!==(int)$me['id']) $pdo->prepare('UPDATE users SET role=?,department_id=?,is_active=? WHERE id=?')->execute([$newRole,$dept?:null,$active,$id]);
+        if (in_array($newRole,$allowed,true) && $id!==(int)$me['id'] && ($email==='' || filter_var($email,FILTER_VALIDATE_EMAIL))) $pdo->prepare('UPDATE users SET email=?,role=?,department_id=?,is_active=? WHERE id=?')->execute([$email!==''?$email:null,$newRole,$dept?:null,$active,$id]);
     }
-    layout_header('User management'); echo '<h1>User management</h1><div class="panel"><table><tr><th>Name</th><th>Username</th><th>Role / department</th><th>Save</th></tr>';
+    layout_header('User management'); echo '<h1>User management</h1><div class="panel"><table><tr><th>Name</th><th>Username</th><th>Email address</th><th>Role / department</th><th>Save</th></tr>';
     foreach($pdo->query('SELECT * FROM users ORDER BY full_name') as $u) { echo '<tr><form method="post"><td>'.e($u['full_name']).'</td><td>'.e($u['username']).'</td><td><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.$u['id'].'"><select name="role">'; foreach(['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option '.($u['role']===$r?'selected':'').' value="'.$r.'">'.$r.'</option>'; echo '</select><select name="department_id"><option value="">No department</option>'; foreach(get_departments($pdo) as $d) echo '<option value="'.$d['id'].'" '.($u['department_id']==$d['id']?'selected':'').'>'.e($d['name']).'</option>'; echo '</select></td><td><label><input type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label><button class="small">Save</button></td></form></tr>'; }
     echo '</table></div>'; layout_footer(); exit;
 }
