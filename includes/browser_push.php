@@ -7,7 +7,7 @@ function ticket_link(int $ticketId): string {
         $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
         $scheme = $https ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        $dir = str_replace('\\\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+        $dir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
         $base = $scheme . '://' . $host . ($dir === '/' ? '' : rtrim($dir, '/'));
     }
     return rtrim($base, '/') . '/index.php?page=ticket&id=' . $ticketId;
@@ -26,7 +26,7 @@ function send_browser_push(PDO $pdo, int $userId, string $title, string $message
         return;
     }
     require_once $autoload;
-    if (!class_exists(\\Minishlink\\WebPush\\WebPush::class)) {
+    if (!class_exists(\Minishlink\\WebPush\\WebPush::class)) {
         error_log('MIS Ticketing push unavailable: minishlink/web-push is not installed.');
         return;
     }
@@ -42,7 +42,7 @@ function send_browser_push(PDO $pdo, int $userId, string $title, string $message
             'publicKey' => $publicKey,
             'privateKey' => $privateKey,
         ]];
-        $webPush = new \\Minishlink\\WebPush\\WebPush($auth);
+        $webPush = new \Minishlink\\WebPush\\WebPush($auth);
         $payload = json_encode([
             'title' => $title,
             'body' => $message,
@@ -51,7 +51,7 @@ function send_browser_push(PDO $pdo, int $userId, string $title, string $message
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         foreach ($subscriptions as $sub) {
-            $subscription = \\Minishlink\\WebPush\\Subscription::create([
+            $subscription = \Minishlink\\WebPush\\Subscription::create([
                 'endpoint' => $sub['endpoint'],
                 'keys' => ['p256dh' => $sub['p256dh'], 'auth' => $sub['auth']],
             ]);
@@ -63,7 +63,7 @@ function send_browser_push(PDO $pdo, int $userId, string $title, string $message
                 $delete->execute([(string)$report->getEndpoint()]);
             }
         }
-    } catch (\\Throwable $e) {
+    } catch (\Throwable $e) {
         error_log('MIS Ticketing push error: ' . $e->getMessage());
     }
 }
