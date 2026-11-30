@@ -5,8 +5,6 @@ self.addEventListener('push', event => {
   const title = data.title || 'YUMEX MIS TICKETING';
   const options = {
     body: data.body || 'You have a new ticket notification.',
-    icon: 'assets/icon-192.png',
-    badge: 'assets/icon-192.png',
     tag: data.tag || 'yumex-mis-notification',
     data: { url: data.url || './index.php' },
     requireInteraction: true
