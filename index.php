@@ -149,16 +149,63 @@ if ($page==='departments') {
 }
 
 if ($page==='users') {
-    require_role(['superuser']);
+    require_role(['superuser','final_approval']);
+    $notice='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
-        $id=(int)($_POST['id']??0); $newRole=$_POST['role']??'end_user'; $dept=(int)($_POST['department_id']??0); $active=isset($_POST['active'])?1:0;
-        $allowed=['end_user','department_head','admin','final_approval','it','superuser'];
-        if (in_array($newRole,$allowed,true) && $id!==(int)$me['id']) $pdo->prepare('UPDATE users SET role=?,department_id=?,is_active=? WHERE id=?')->execute([$newRole,$dept?:null,$active,$id]);
+        $action=$_POST['action']??'save';
+        $id=(int)($_POST['id']??0);
+        if ($id===(int)$me['id']) {
+            $notice='You cannot edit or delete your own account from this page.';
+        } elseif ($action==='delete') {
+            $check=$pdo->prepare('SELECT id FROM users WHERE id=?'); $check->execute([$id]);
+            if (!$check->fetchColumn()) $notice='User not found.';
+            else {
+                $tickets=$pdo->prepare('SELECT COUNT(*) FROM tickets WHERE requester_id=?'); $tickets->execute([$id]);
+                $history=$pdo->prepare('SELECT COUNT(*) FROM ticket_history WHERE user_id=?'); $history->execute([$id]);
+                if ((int)$tickets->fetchColumn()>0 || (int)$history->fetchColumn()>0) {
+                    $notice='This account cannot be deleted because it is linked to ticket records or ticket history. Deactivate it instead to preserve records.';
+                } else {
+                    $pdo->prepare('DELETE FROM users WHERE id=?')->execute([$id]);
+                    redirect('index.php?page=users&saved=deleted');
+                }
+            }
+        } else {
+            $name=trim($_POST['full_name']??''); $username=trim($_POST['username']??'');
+            $newRole=$_POST['role']??'end_user'; $dept=(int)($_POST['department_id']??0); $active=isset($_POST['active'])?1:0;
+            $allowed=['end_user','department_head','admin','final_approval','it','superuser'];
+            if ($name==='' || $username==='') $notice='Full name and username are required.';
+            elseif (!in_array($newRole,$allowed,true)) $notice='Invalid account role.';
+            else {
+                try {
+                    $q=$pdo->prepare('UPDATE users SET full_name=?,username=?,role=?,department_id=?,is_active=? WHERE id=?');
+                    $q->execute([$name,$username,$newRole,$dept?:null,$active,$id]);
+                    redirect('index.php?page=users&saved=updated');
+                } catch (PDOException $e) { $notice='Username may already be in use, or the account could not be updated.'; }
+            }
+        }
     }
-    layout_header('User management'); echo '<h1>User management</h1><div class="panel"><table><tr><th>Name</th><th>Username</th><th>Role / department</th><th>Save</th></tr>';
-    foreach($pdo->query('SELECT * FROM users ORDER BY full_name') as $u) { echo '<tr><form method="post"><td>'.e($u['full_name']).'</td><td>'.e($u['username']).'</td><td><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.$u['id'].'"><select name="role">'; foreach(['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option '.($u['role']===$r?'selected':'').' value="'.$r.'">'.$r.'</option>'; echo '</select><select name="department_id"><option value="">No department</option>'; foreach(get_departments($pdo) as $d) echo '<option value="'.$d['id'].'" '.($u['department_id']==$d['id']?'selected':'').'>'.e($d['name']).'</option>'; echo '</select></td><td><label><input type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label><button class="small">Save</button></td></form></tr>'; }
-    echo '</table></div>'; layout_footer(); exit;
+    if (($_GET['saved']??'')==='updated') $notice='User account updated.';
+    if (($_GET['saved']??'')==='deleted') $notice='User account deleted.';
+    $departments=get_departments($pdo);
+    $users=$pdo->query('SELECT * FROM users ORDER BY full_name')->fetchAll();
+    layout_header('User management');
+    echo '<div class="hero"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>User Management</h1><p>Edit user details, roles, departments and account status.</p></div></div>';
+    if ($notice!=='') echo '<p class="notice">'.e($notice).'</p>';
+    echo '<div class="panel user-management"><div class="table-wrap"><table><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th><th>Active</th><th>Actions</th></tr>';
+    foreach ($users as $u) {
+        echo '<tr><form method="post"><td><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.(int)$u['id'].'"><input name="full_name" value="'.e($u['full_name']).'" required></td><td><input name="username" value="'.e($u['username']).'" required></td><td><select name="role">';
+        foreach (['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option value="'.$r.'" '.($u['role']===$r?'selected':'').'>'.e(status_label($r)).'</option>';
+        echo '</select></td><td><select name="department_id"><option value="">No department</option>';
+        foreach ($departments as $d) echo '<option value="'.(int)$d['id'].'" '.((int)$u['department_id']===(int)$d['id']?'selected':'').'>'.e($d['name']).'</option>';
+        echo '</select></td><td><label class="active-toggle"><input type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label></td><td class="user-actions"><button class="small">Save</button></form>';
+        if ((int)$u['id']!==(int)$me['id']) echo '<form method="post" onsubmit="return confirm(\'Delete this user account? This cannot be undone.\')"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.(int)$u['id'].'"><input type="hidden" name="action" value="delete"><button class="small danger">Delete</button></form>';
+        else echo '<span class="muted">Current account</span>';
+        echo '</td></tr>';
+    }
+    echo '</table></div></div>';
+    layout_footer(); exit;
 }
+
 if ($page==='new_ticket') {
     layout_header('New ticket'); echo '<h1>Create a ticket</h1><form class="panel form" method="post" action="index.php?page=create_ticket"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><label>Subject<input name="title" required maxlength="180"></label><label>Description<textarea name="description" required rows="6"></textarea></label><label>Priority<select name="priority"><option>low</option><option selected>normal</option><option>high</option><option>urgent</option></select></label><button>Submit ticket</button></form>'; layout_footer(); exit;
 }
