@@ -78,12 +78,12 @@ if ($page==='departments') {
             if ($action==='add') {
                 $name=trim($_POST['name']??'');
                 if ($name==='') $notice='Enter a department name.';
-                elseif (mb_strlen($name)>120) $notice='Department names must be 120 characters or fewer.';
+                elseif (strlen($name)>120) $notice='Department names must be 120 characters or fewer.';
                 else { $s=$pdo->prepare('INSERT INTO departments (name) VALUES (?)'); $s->execute([$name]); redirect('index.php?page=departments&saved=added'); }
             } elseif ($action==='rename') {
                 $id=(int)($_POST['department_id']??0); $name=trim($_POST['name']??'');
                 if ($id<1 || $name==='') $notice='Enter a valid department name.';
-                elseif (mb_strlen($name)>120) $notice='Department names must be 120 characters or fewer.';
+                elseif (strlen($name)>120) $notice='Department names must be 120 characters or fewer.';
                 else { $s=$pdo->prepare('UPDATE departments SET name=? WHERE id=?'); $s->execute([$name,$id]); redirect('index.php?page=departments&saved=updated'); }
             } elseif ($action==='assign_head') {
                 $dept=(int)($_POST['department_id']??0); $userId=(int)($_POST['user_id']??0);
