@@ -52,3 +52,9 @@ New → Department Head → Admin → Final Approval → IT → Closed. If IT ne
 - Rejections return the ticket to IT with required remarks; the ticket remains open.
 - Once Final Approval approves, Admin records fulfilment / receipt details. The ticket then returns to IT for installation, testing and closure.
 - For an existing installation, run `database/migrations/001_parts_replacement_workflow.sql` once before using the updated application. New installations can import the updated `database/schema.sql`.
+
+## Department management
+- Superusers can add departments, rename existing departments, and view department user and ticket totals from **Departments** in the navigation.
+- Superusers can assign an active End User or existing Department Head as a department's Department Head. Assigning a person moves their account to the selected department and gives them the `department_head` role.
+- A department cannot be deleted while users or tickets are assigned to it. Reassign those records first.
+- Existing installations need no schema migration for Department Management; it uses the existing `departments`, `users`, and `tickets` tables.

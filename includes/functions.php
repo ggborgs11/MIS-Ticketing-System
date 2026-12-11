@@ -32,7 +32,7 @@ function layout_header(string $title): void {
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($title).' · MIS Ticketing</title><link rel="stylesheet" href="assets/style.css"></head><body><header class="top"><a class="brand" href="index.php">MIS Ticketing</a><nav>';
     if ($u) {
         echo '<a href="index.php">Dashboard</a><a href="index.php?page=tickets">Tickets</a><a href="index.php?page=notifications">Notifications <span class="count">'.($unread?:'').'</span></a><a href="index.php?page=reports">History / Reports</a>';
-        if ($u['role']==='superuser') echo '<a href="index.php?page=users">Users</a>';
+        if ($u['role']==='superuser') echo '<a href="index.php?page=users">Users</a><a href="index.php?page=departments">Departments</a>';
         echo '<span class="who">'.e($u['full_name']).' · '.e(status_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
     } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
     echo '</nav></header>';
