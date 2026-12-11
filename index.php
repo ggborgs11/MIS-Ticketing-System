@@ -165,8 +165,12 @@ if ($page==='users') {
                 if ((int)$tickets->fetchColumn()>0 || (int)$history->fetchColumn()>0) {
                     $notice='This account cannot be deleted because it is linked to ticket records or ticket history. Deactivate it instead to preserve records.';
                 } else {
-                    $pdo->prepare('DELETE FROM users WHERE id=?')->execute([$id]);
-                    redirect('index.php?page=users&saved=deleted');
+                    try {
+                        $pdo->prepare('DELETE FROM users WHERE id=?')->execute([$id]);
+                        redirect('index.php?page=users&saved=deleted');
+                    } catch (PDOException $e) {
+                        $notice='This account is still referenced by another record and cannot be deleted. Deactivate it instead to preserve existing data.';
+                    }
                 }
             }
         } else {
@@ -193,12 +197,13 @@ if ($page==='users') {
     if ($notice!=='') echo '<p class="notice">'.e($notice).'</p>';
     echo '<div class="panel user-management"><div class="table-wrap"><table><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th><th>Active</th><th>Actions</th></tr>';
     foreach ($users as $u) {
-        echo '<tr><form method="post"><td><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.(int)$u['id'].'"><input name="full_name" value="'.e($u['full_name']).'" required></td><td><input name="username" value="'.e($u['username']).'" required></td><td><select name="role">';
+        $formId='save-user-'.(int)$u['id'];
+        echo '<tr><td><form id="'.$formId.'" method="post"></form><input form="'.$formId.'" type="hidden" name="csrf" value="'.e(csrf_token()).'"><input form="'.$formId.'" type="hidden" name="id" value="'.(int)$u['id'].'"><input form="'.$formId.'" name="full_name" value="'.e($u['full_name']).'" required></td><td><input form="'.$formId.'" name="username" value="'.e($u['username']).'" required></td><td><select form="'.$formId.'" name="role">';
         foreach (['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option value="'.$r.'" '.($u['role']===$r?'selected':'').'>'.e(status_label($r)).'</option>';
-        echo '</select></td><td><select name="department_id"><option value="">No department</option>';
+        echo '</select></td><td><select form="'.$formId.'" name="department_id"><option value="">No department</option>';
         foreach ($departments as $d) echo '<option value="'.(int)$d['id'].'" '.((int)$u['department_id']===(int)$d['id']?'selected':'').'>'.e($d['name']).'</option>';
-        echo '</select></td><td><label class="active-toggle"><input type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label></td><td class="user-actions"><button class="small">Save</button></form>';
-        if ((int)$u['id']!==(int)$me['id']) echo '<form method="post" onsubmit="return confirm(\'Delete this user account? This cannot be undone.\')"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.(int)$u['id'].'"><input type="hidden" name="action" value="delete"><button class="small danger">Delete</button></form>';
+        echo '</select></td><td><label class="active-toggle"><input form="'.$formId.'" type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label></td><td class="user-actions"><button form="'.$formId.'" class="small" type="submit">Save</button>';
+        if ((int)$u['id']!==(int)$me['id']) echo '<form method="post" onsubmit="return confirm(\'Delete this user account? This cannot be undone.\')"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.(int)$u['id'].'"><input type="hidden" name="action" value="delete"><button class="small danger" type="submit">Delete</button></form>';
         else echo '<span class="muted">Current account</span>';
         echo '</td></tr>';
     }
