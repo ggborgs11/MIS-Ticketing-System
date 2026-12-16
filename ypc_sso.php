@@ -10,7 +10,7 @@ $dsn=sprintf('mysql:host=%s;dbname=%s;charset=%s',$idb['host'],$idb['name'],$idb
 $identity=new PDO($dsn,$idb['user'],$idb['pass'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
 $identity->beginTransaction();
 try {
-    $q=$identity->prepare("SELECT id,ypc_user_id FROM ypc_sso_codes WHERE code_hash=? AND audience='mis' AND consumed_at IS NULL AND expires_at>NOW() FOR UPDATE");
+    $q=$identity->prepare("SELECT c.id,c.ypc_user_id FROM ypc_sso_codes c JOIN ypc_users u ON u.id=c.ypc_user_id AND u.is_active=1 WHERE c.code_hash=? AND c.audience='mis' AND c.consumed_at IS NULL AND c.expires_at>NOW() FOR UPDATE");
     $q->execute([hash('sha256',$code)]); $ticket=$q->fetch();
     if (!$ticket) throw new RuntimeException('This sign-in link has expired or was already used.');
     $m=$identity->prepare("SELECT application_user_id FROM ypc_account_links WHERE ypc_user_id=? AND application_key='mis'");
