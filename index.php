@@ -32,7 +32,13 @@ if ($page==='register') {
     echo '</select></label><label>Password<input type="password" name="password" minlength="10" required></label><button>Create account</button></form></section>'; layout_footer(); exit;
 }
 if ($page==='logout') { session_destroy(); redirect('index.php?page=login'); }
-require_login(); $me=user(); $role=$me['role'];
+require_login();
+if (!empty($config['ypc_sso_enabled']) && ($_SESSION['auth_source']??'')!=='ypc_sso') {
+    $_SESSION=[]; session_destroy();
+    $portal=rtrim((string)($config['ypc_portal_url']??''),'/');
+    redirect($portal.'/auth.php?action=login&next=mis');
+}
+$me=user(); $role=$me['role'];
 require __DIR__.'/includes/parts_workflow.php';
 
 if ($page==='create_ticket' && $_SERVER['REQUEST_METHOD']==='POST') {
