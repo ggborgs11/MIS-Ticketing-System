@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require __DIR__ . '/config/bootstrap.php';
+header('Cache-Control: no-store, private');
+header('Referrer-Policy: no-referrer');
 if (empty($config['ypc_sso_enabled']) || empty($config['ypc_identity_db']['name'])) { http_response_code(404); exit('YPC sign-in is not enabled.'); }
 $code=(string)($_GET['code']??'');
 if (!preg_match('/^[a-f0-9]{64}$/D',$code)) { http_response_code(400); exit('Invalid sign-in code.'); }
