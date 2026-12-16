@@ -10,6 +10,7 @@ date_default_timezone_set($config['timezone'] ?? 'Asia/Manila');
 if (session_status() !== PHP_SESSION_ACTIVE) {
     $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     session_set_cookie_params(['httponly'=>true,'secure'=>$secure,'samesite'=>'Lax']);
+    ini_set('session.use_strict_mode', '1');
     session_name('MISSESSID');
     session_start();
 }
