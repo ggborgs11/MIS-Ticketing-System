@@ -29,7 +29,9 @@ function layout_header(string $title): void {
     $u=user(); global $config,$pdo;
     $unread=0;
     if ($u) { $q=$pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0'); $q->execute([$u['id']]); $unread=(int)$q->fetchColumn(); }
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($title).' · MIS Ticketing</title><link rel="stylesheet" href="assets/style.css"></head><body><header class="top"><a class="brand" href="index.php">MIS Ticketing</a><nav>';
+    $authPage = !$u && in_array(strtolower($title), ['login','register'], true);
+    $pageTitle = $authPage ? 'YPC IT Helpdesk' : $title.' · YPC IT Helpdesk';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css"></head><body class="'.($authPage?'auth-page':'app-page').'"><header class="top"><a class="brand" href="index.php">YPC IT Helpdesk</a><nav>';
     if ($u) {
         echo '<a href="index.php">Dashboard</a><a href="index.php?page=tickets">Tickets</a><a href="index.php?page=notifications">Notifications <span class="count">'.($unread?:'').'</span></a><a href="index.php?page=reports">History / Reports</a>';
         if (in_array($u['role'],['superuser','final_approval'],true)) echo '<a href="index.php?page=users">Users</a>'; if ($u['role']==='superuser') echo '<a href="index.php?page=departments">Departments</a>';
@@ -43,5 +45,5 @@ function layout_header(string $title): void {
     }
     echo '<main class="wrap">';
 }
-function layout_footer(): void { echo '</main><footer>MIS Ticketing System</footer></body></html>'; }
+function layout_footer(): void { echo '</main><footer>© '.date('Y').' Yumex Philippines Corporation</footer></body></html>'; }
 function get_departments(PDO $pdo): array { return $pdo->query('SELECT id,name FROM departments ORDER BY name')->fetchAll(); }
