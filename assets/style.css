@@ -22,3 +22,7 @@ body.auth-page{min-height:100vh;background:#f2f7fc url("yumex-logo.svg") no-repe
 .auth-page .auth>p:not(.error) a:hover{background:#515e72;text-decoration:none}
 .auth-page footer{padding:0 15px 20px;color:#8b98a7}
 @media(max-width:600px){.auth-page .auth{padding:28px 22px}.auth-page .auth:before{height:90px}.auth-page .auth h1{font-size:26px}.auth-page .wrap{padding:22px 14px}}
+
+.auth-page .auth h1{font-size:0}
+.auth-page .auth h1:after{content:"YPC IT Helpdesk";font-size:30px}
+@media(max-width:600px){.auth-page .auth h1:after{font-size:26px}}
