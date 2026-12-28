@@ -9,6 +9,16 @@ return [
     ],
     'app_name' => 'MIS Ticketing System',
     'timezone' => 'Asia/Manila',
+    // Enable only after verified employee-to-application links are imported.
+    'ypc_sso_enabled' => false,
+    'ypc_portal_url' => 'https://portal.example.com',
+    'ypc_identity_db' => [
+        'host' => 'localhost',
+        'name' => 'ypc_identity',
+        'user' => 'ypc_identity_app',
+        'pass' => 'CHANGE_THIS_IDENTITY_DB_PASSWORD',
+        'charset' => 'utf8mb4',
+    ],
 
     // Optional browser desktop push. Generate your own VAPID keys.
     // Keep the private key secret and never commit config/config.php.

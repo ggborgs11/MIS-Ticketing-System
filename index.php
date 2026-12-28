@@ -4,6 +4,11 @@ $page=$_GET['page']??'dashboard';
 if ($_SERVER['REQUEST_METHOD']==='POST') verify_csrf();
 
 if ($page==='login') {
+    if (!empty($config['ypc_sso_enabled'])) {
+        $portal=rtrim((string)($config['ypc_portal_url']??''),'/');
+        if (!preg_match('~^https://~i',$portal)) { http_response_code(500); exit('YPC Portal HTTPS URL is not configured.'); }
+        redirect($portal.'/auth.php?action=login&next=mis');
+    }
     $error='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         $s=$pdo->prepare('SELECT u.*,d.name department FROM users u LEFT JOIN departments d ON d.id=u.department_id WHERE username=? AND is_active=1');
@@ -15,6 +20,7 @@ if ($page==='login') {
     layout_header('Login'); echo '<section class="auth"><h1>Welcome back</h1>'.($error?'<p class="error">'.e($error).'</p>':'').'<form method="post"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><label>Username<input name="username" required></label><label>Password<input type="password" name="password" required></label><button>Sign in</button></form><p>New here? <a href="index.php?page=register">Create an account</a></p></section>'; layout_footer(); exit;
 }
 if ($page==='register') {
+    if (!empty($config['ypc_sso_enabled'])) { http_response_code(403); exit('Registration is managed centrally by YPC IT. Please contact IT.'); }
     $error='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         $name=trim($_POST['full_name']??''); $username=trim($_POST['username']??''); $dept=(int)($_POST['department_id']??0); $pw=$_POST['password']??'';
@@ -26,7 +32,13 @@ if ($page==='register') {
     echo '</select></label><label>Password<input type="password" name="password" minlength="10" required></label><button>Create account</button></form></section>'; layout_footer(); exit;
 }
 if ($page==='logout') { session_destroy(); redirect('index.php?page=login'); }
-require_login(); $me=user(); $role=$me['role'];
+require_login();
+if (!empty($config['ypc_sso_enabled']) && ($_SESSION['auth_source']??'')!=='ypc_sso') {
+    $_SESSION=[]; session_destroy();
+    $portal=rtrim((string)($config['ypc_portal_url']??''),'/');
+    redirect($portal.'/auth.php?action=login&next=mis');
+}
+$me=user(); $role=$me['role'];
 require __DIR__.'/includes/parts_workflow.php';
 
 if ($page==='create_ticket' && $_SERVER['REQUEST_METHOD']==='POST') {
