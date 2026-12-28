@@ -2,5 +2,27 @@
 
 .notice{background:#edf5ff;border:1px solid #cbdcf5;color:#214d82;padding:12px 15px;border-radius:9px;margin:0 0 18px}.department-add{margin-bottom:24px}.department-add h2{margin:0 0 14px}.inline-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.inline-form label{flex:1;min-width:220px}.department-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;align-items:start}.department-card{display:grid;gap:16px}.department-card .form{max-width:none}.department-card .form label{min-width:0}.department-metrics{display:flex;gap:20px;color:#68758b;font-size:12px}.department-metrics strong{color:#172033;font-size:20px;display:block}.assigned-heads{font-size:13px;line-height:1.6}.muted{color:#7b8799;font-size:12px}.assign-form{border-top:1px solid #edf0f5;padding-top:14px}.delete-department{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.danger:disabled{background:#aeb6c3;cursor:not-allowed;opacity:.8}
 @media(max-width:650px){.inline-form{align-items:stretch;flex-direction:column}.department-grid{grid-template-columns:1fr}}
-
 .user-management{overflow-x:auto}.user-management table{min-width:900px;width:100%}.user-management td input:not([type=checkbox]),.user-management td select{min-width:110px;width:100%;box-sizing:border-box}.user-actions{white-space:nowrap}.user-actions form{display:inline-block;margin-left:5px}.active-toggle{white-space:nowrap}.table-wrap{overflow-x:auto}
+
+/* YPC IT Helpdesk authentication screen */
+body.auth-page{min-height:100vh;background:#f2f7fc url("yumex-logo.svg") no-repeat center 52%;background-size:min(78vw,1050px) auto;background-blend-mode:screen}
+.auth-page .top{display:none}
+.auth-page .wrap{min-height:calc(100vh - 62px);display:flex;align-items:center;justify-content:center;margin:0 auto;padding:38px 20px}
+.auth-page .auth{width:min(100%,545px);max-width:545px;margin:0;padding:38px 36px 34px;border:0;border-radius:20px;box-shadow:0 14px 42px rgba(31,63,99,.10);overflow:visible}
+.auth-page .auth:before{content:"";display:block;width:min(100%,330px);height:112px;margin:0 auto 8px;background:url("yumex-logo.svg") center/contain no-repeat}
+.auth-page .auth h1{font-size:30px;line-height:1.2;text-align:center;color:#172f4b;margin:0 0 8px}
+.auth-page .auth form:before{content:"IT Support & Service Request Management";display:block;text-align:center;color:#718196;font-size:15px;font-weight:500;margin:0 0 10px}
+.auth-page .auth form{gap:13px;max-width:none}
+.auth-page .auth label{gap:6px;font-size:13px;color:#4c5c70}
+.auth-page .auth input{height:48px;border:1px solid #d3dce7;border-radius:10px;padding:0 14px;font-size:15px}
+.auth-page .auth form button{height:48px;background:#59a8df;border-radius:10px;font-size:15px}
+.auth-page .auth form button:hover{background:#378fcf}
+.auth-page .auth>p:not(.error){margin:0;font-size:0}
+.auth-page .auth>p:not(.error) a{display:block;text-align:center;text-decoration:none;background:#657184;color:#fff;border-radius:10px;padding:15px 12px;font-size:15px;font-weight:700}
+.auth-page .auth>p:not(.error) a:hover{background:#515e72;text-decoration:none}
+.auth-page footer{padding:0 15px 20px;color:#8b98a7}
+@media(max-width:600px){.auth-page .auth{padding:28px 22px}.auth-page .auth:before{height:90px}.auth-page .auth h1{font-size:26px}.auth-page .wrap{padding:22px 14px}}
+
+.auth-page .auth h1{font-size:0}
+.auth-page .auth h1:after{content:"YPC IT Helpdesk";font-size:30px}
+@media(max-width:600px){.auth-page .auth h1:after{font-size:26px}}
