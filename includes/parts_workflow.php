@@ -111,12 +111,12 @@ function render_parts_panel(PDO $pdo, array $ticket, array $me): void {
         if ($r['estimated_total_cost']!==null) echo '<p><b>Estimated total:</b> '.number_format((float)$r['estimated_total_cost'],2).'</p>';
         if ($r['it_recommendation']) echo '<p><b>IT recommendation:</b> '.nl2br(e($r['it_recommendation'])).'</p>';
         if ($r['admin_remarks']) echo '<p><b>Admin remarks:</b> '.nl2br(e($r['admin_remarks'])).'</p>';
-        if ($r['final_remarks']) echo '<p><b>Final Approval remarks:</b> '.nl2br(e($r['final_remarks'])).'</p>';
+        if ($r['final_remarks']) echo '<p><b>Final Approver remarks:</b> '.nl2br(e($r['final_remarks'])).'</p>';
         if ($r['fulfilment_reference'] || $r['fulfilment_notes']) echo '<p><b>Fulfilment:</b> '.e($r['fulfilment_reference']).' '.nl2br(e($r['fulfilment_notes'])).'</p>';
         $canAdmin=$role==='admin' && $r['status']==='pending_admin';
         $canFinal=$role==='final_approval' && $r['status']==='pending_final';
         if ($canAdmin || $canFinal) {
-            echo '<form method="post" action="index.php?page=parts_decision" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="request_id" value="'.$r['id'].'"><label>Remarks (required for rejection)<textarea name="remarks"></textarea></label><button name="decision" value="approve">'.($canAdmin?'Approve and send to Final Approval':'Approve and authorize').'</button><button class="danger" name="decision" value="reject">Reject / return to IT</button></form>';
+            echo '<form method="post" action="index.php?page=parts_decision" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="request_id" value="'.$r['id'].'"><label>Remarks (required for rejection)<textarea name="remarks"></textarea></label><button name="decision" value="approve">'.($canAdmin?'Approve and send to Final Approver':'Approve and authorize').'</button><button class="danger" name="decision" value="reject">Reject / return to IT</button></form>';
         }
         if ($role==='admin' && $r['status']==='approved_waiting_fulfilment') {
             echo '<form method="post" action="index.php?page=parts_fulfilment" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="request_id" value="'.$r['id'].'"><label>Purchase / stock issue reference<input name="fulfilment_reference"></label><label>Fulfilment / received notes<textarea name="fulfilment_notes" required></textarea></label><button>Mark fulfilled and return ticket to IT</button></form>';
