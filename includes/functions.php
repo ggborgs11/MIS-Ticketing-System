@@ -25,6 +25,9 @@ function notify_role(PDO $pdo, string $role, ?int $departmentId, int $ticketId, 
 }
 function ticket_ref(int $id): string { return 'MIS-'.date('Y').'-'.str_pad((string)$id,5,'0',STR_PAD_LEFT); }
 function status_label(string $s): string { return ucwords(str_replace('_',' ',$s)); }
+function role_label(string $role): string {
+    return ['department_head'=>'Department Approver','final_approval'=>'Final Approver'][$role] ?? status_label($role);
+}
 function layout_header(string $title): void {
     $u=user(); global $config,$pdo;
     $unread=0;
@@ -35,7 +38,7 @@ function layout_header(string $title): void {
     if ($u) {
         echo '<a href="index.php">Dashboard</a><a href="index.php?page=tickets">Tickets</a><a href="index.php?page=notifications">Notifications <span class="count">'.($unread?:'').'</span></a><a href="index.php?page=reports">History / Reports</a>';
         if (in_array($u['role'],['superuser','final_approval'],true)) echo '<a href="index.php?page=users">Users</a>'; if ($u['role']==='superuser') echo '<a href="index.php?page=departments">Departments</a>';
-        echo '<span class="who">'.e($u['full_name']).' · '.e(status_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
+        echo '<span class="who">'.e($u['full_name']).' · '.e(role_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
     } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
     echo '</nav></header>';
     $publicKey = (string)($config['web_push']['public_key'] ?? '');
