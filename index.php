@@ -60,7 +60,7 @@ if ($page==='decision' && $_SERVER['REQUEST_METHOD']==='POST') {
         if ($action==='approve') {
             $next=$stages[$role][1]; $pdo->prepare('UPDATE tickets SET status=? WHERE id=?')->execute([$next,$id]);
             $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],'approved',$remark,$t['status'],$next]);
-            notify_user($pdo,(int)$t['requester_id'],$id,'Ticket approved',ticket_ref($id).' was approved by '.status_label($role).'.');
+            notify_user($pdo,(int)$t['requester_id'],$id,'Ticket approved',ticket_ref($id).' was approved by '.role_label($role).'.');
             $nextRole=['pending_admin'=>'admin','pending_final'=>'final_approval','pending_it'=>'it'][$next];
             notify_role($pdo,$nextRole,$nextRole==='admin'||$nextRole==='final_approval'?null:null,$id,'Ticket awaiting your action',ticket_ref($id).' is ready for review.');
         } elseif ($action==='reject' && $remark!=='') {
@@ -113,7 +113,7 @@ if ($page==='departments') {
                 $dept=(int)($_POST['department_id']??0); $userId=(int)($_POST['user_id']??0);
                 $check=$pdo->prepare('SELECT id FROM departments WHERE id=?'); $check->execute([$dept]);
                 $person=$pdo->prepare("SELECT id FROM users WHERE id=? AND is_active=1 AND role IN ('end_user','department_head')"); $person->execute([$userId]);
-                if (!$check->fetchColumn() || !$person->fetchColumn()) $notice='Choose an existing department and an active End User or Department Head.';
+                if (!$check->fetchColumn() || !$person->fetchColumn()) $notice='Choose an existing department and an active End User or Department Approver.';
                 else {
                     $s=$pdo->prepare("UPDATE users SET role='department_head',department_id=? WHERE id=?");
                     $s->execute([$dept,$userId]);
@@ -136,7 +136,7 @@ if ($page==='departments') {
         }
     }
     $saved=$_GET['saved']??'';
-    $messages=['added'=>'Department added successfully.','updated'=>'Department name updated.','head'=>'Department Head assigned successfully.','deleted'=>'Department deleted.'];
+    $messages=['added'=>'Department added successfully.','updated'=>'Department name updated.','head'=>'Department Approver assigned successfully.','deleted'=>'Department deleted.'];
     if (isset($messages[$saved])) $notice=$messages[$saved];
     $departments=$pdo->query("SELECT d.id,d.name,
         (SELECT COUNT(*) FROM users u WHERE u.department_id=d.id) AS user_count,
@@ -149,7 +149,7 @@ if ($page==='departments') {
         FROM users u LEFT JOIN departments d ON d.id=u.department_id
         WHERE u.is_active=1 AND u.role IN ('end_user','department_head') ORDER BY u.full_name")->fetchAll();
     layout_header('Department management');
-    echo '<div class="hero"><div><p class="eyebrow">SUPERUSER SETTINGS</p><h1>Department Management</h1><p>Add departments, update names and assign Department Heads.</p></div></div>';
+    echo '<div class="hero"><div><p class="eyebrow">SUPERUSER SETTINGS</p><h1>Department Management</h1><p>Add departments, update names and assign Department Approvers.</p></div></div>';
     if ($notice!=='') echo '<p class="notice">'.e($notice).'</p>';
     echo '<section class="panel department-add"><h2>Add department</h2><form method="post" class="inline-form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="add"><label>Department name<input name="name" maxlength="120" placeholder="Enter department name" required></label><button>Add department</button></form></section>';
     echo '<h2>Existing departments</h2><div class="department-grid">';
@@ -157,12 +157,12 @@ if ($page==='departments') {
         $deptHeads=array_values(array_filter($heads,static fn($h)=>(int)$h['department_id']===(int)$d['id']));
         echo '<section class="panel department-card"><form method="post" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="rename"><input type="hidden" name="department_id" value="'.(int)$d['id'].'"><label>Department name<input name="name" maxlength="120" value="'.e($d['name']).'" required></label><button class="small">Save name</button></form>';
         echo '<div class="department-metrics"><span><strong>'.(int)$d['user_count'].'</strong> Users</span><span><strong>'.(int)$d['ticket_count'].'</strong> Tickets</span></div>';
-        echo '<div class="assigned-heads"><b>Department Head'.(count($deptHeads)===1?'':'s').':</b> ';
+        echo '<div class="assigned-heads"><b>Department Approver'.(count($deptHeads)===1?'':'s').':</b> ';
         if ($deptHeads) echo e(implode(', ',array_column($deptHeads,'full_name'))); else echo '<span class="muted">Not assigned</span>';
         echo '</div>';
-        echo '<form method="post" class="form assign-form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="assign_head"><input type="hidden" name="department_id" value="'.(int)$d['id'].'"><label>Assign / move Department Head<select name="user_id" required><option value="">Choose an active user</option>';
-        foreach ($eligible as $person) echo '<option value="'.(int)$person['id'].'">'.e($person['full_name'].' — '.($person['department']?:'No department').' ('.status_label($person['role']).')').'</option>';
-        echo '</select></label><button class="small">Assign Department Head</button></form>';
+        echo '<form method="post" class="form assign-form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="assign_head"><input type="hidden" name="department_id" value="'.(int)$d['id'].'"><label>Assign / move Department Approver<select name="user_id" required><option value="">Choose an active user</option>';
+        foreach ($eligible as $person) echo '<option value="'.(int)$person['id'].'">'.e($person['full_name'].' — '.($person['department']?:'No department').' ('.role_label($person['role']).')').'</option>';
+        echo '</select></label><button class="small">Assign Department Approver</button></form>';
         $canDelete=((int)$d['user_count']===0 && (int)$d['ticket_count']===0);
         echo '<form method="post" class="delete-department" onsubmit="return confirm(\'Delete this department?\')"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="delete"><input type="hidden" name="department_id" value="'.(int)$d['id'].'"><button class="small danger" '.($canDelete?'':'disabled title="Reassign all users and tickets first"').'>Delete department</button>'.($canDelete?'':'<span class="muted">Reassign users and tickets before deletion.</span>').'</form>';
         echo '</section>';
@@ -223,7 +223,7 @@ if ($page==='users') {
     foreach ($users as $u) {
         $formId='save-user-'.(int)$u['id'];
         echo '<tr><td><form id="'.$formId.'" method="post"></form><input form="'.$formId.'" type="hidden" name="csrf" value="'.e(csrf_token()).'"><input form="'.$formId.'" type="hidden" name="id" value="'.(int)$u['id'].'"><input form="'.$formId.'" name="full_name" value="'.e($u['full_name']).'" required></td><td><input form="'.$formId.'" name="username" value="'.e($u['username']).'" required></td><td><select form="'.$formId.'" name="role">';
-        foreach (['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option value="'.$r.'" '.($u['role']===$r?'selected':'').'>'.e(status_label($r)).'</option>';
+        foreach (['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option value="'.$r.'" '.($u['role']===$r?'selected':'').'>'.e(role_label($r)).'</option>';
         echo '</select></td><td><select form="'.$formId.'" name="department_id"><option value="">No department</option>';
         foreach ($departments as $d) echo '<option value="'.(int)$d['id'].'" '.((int)$u['department_id']===(int)$d['id']?'selected':'').'>'.e($d['name']).'</option>';
         echo '</select></td><td><label class="active-toggle"><input form="'.$formId.'" type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label></td><td class="user-actions"><button form="'.$formId.'" class="small" type="submit">Save</button>';
