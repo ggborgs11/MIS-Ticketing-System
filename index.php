@@ -72,10 +72,22 @@ if ($page==='decision' && $_SERVER['REQUEST_METHOD']==='POST') {
     redirect('index.php?page=ticket&id='.$id);
 }
 if ($page==='it_update' && $_SERVER['REQUEST_METHOD']==='POST') {
-    require_role(['it']); $id=(int)$_POST['ticket_id']; $status=$_POST['status']??'in_progress'; $note=trim($_POST['note']??'');
-    if (in_array($status,['in_progress','closed'],true)) {
-        $s=$pdo->prepare('SELECT * FROM tickets WHERE id=? AND status IN (\'pending_it\',\'in_progress\')'); $s->execute([$id]); $t=$s->fetch();
-        if ($t) { $pdo->prepare('UPDATE tickets SET status=?,closed_at='.($status==='closed'?'NOW()':'NULL').' WHERE id=?')->execute([$status,$id]); $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],$status,$note,$t['status'],$status]); notify_user($pdo,(int)$t['requester_id'],$id,'Ticket update',ticket_ref($id).' status: '.status_label($status)); }
+    require_role(['it']); $id=(int)($_POST['ticket_id']??0); $action=$_POST['status']??'in_progress'; $note=trim($_POST['note']??'');
+    $allowed=['in_progress','closed','return_user','submit_admin'];
+    if (in_array($action,$allowed,true)) {
+        $s=$pdo->prepare("SELECT * FROM tickets WHERE id=? AND status IN ('pending_it','in_progress')"); $s->execute([$id]); $t=$s->fetch();
+        if ($t) {
+            $status=$action==='submit_admin'?'pending_admin':($action==='return_user'?'closed':$action);
+            $historyAction=$action==='submit_admin'?'submitted_to_admin':($action==='return_user'?'submitted_to_user':$action);
+            $pdo->prepare('UPDATE tickets SET status=?,closed_at='.($status==='closed'?'NOW()':'NULL').' WHERE id=?')->execute([$status,$id]);
+            $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],$historyAction,$note,$t['status'],$status]);
+            if ($action==='submit_admin') {
+                notify_role($pdo,'admin',null,$id,'Ticket returned by IT for Admin review',ticket_ref($id).' was submitted by IT for Admin review.');
+            } else {
+                $message=$action==='return_user'?'IT has returned the completed ticket to you.':'Ticket update: '.status_label($status);
+                notify_user($pdo,(int)$t['requester_id'],$id,'Ticket update',$message);
+            }
+        }
     }
     redirect('index.php?page=ticket&id='.$id);
 }
@@ -235,7 +247,7 @@ if ($page==='ticket') {
     if (($role==='department_head' && $t['status']==='pending_department' && (int)$t['department_id']===(int)$me['department_id']) || ($role==='admin'&&$t['status']==='pending_admin') || ($role==='final_approval'&&$t['status']==='pending_final')) {
         echo '<form method="post" action="index.php?page=decision" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="ticket_id" value="'.$id.'"><label>Remarks (required for rejection)<textarea name="remark"></textarea></label><button name="action" value="approve">Approve</button><button class="danger" name="action" value="reject">Reject</button></form>';
     }
-    if ($role==='it' && in_array($t['status'],['pending_it','in_progress'],true)) echo '<form method="post" action="index.php?page=it_update" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="ticket_id" value="'.$id.'"><label>Update<select name="status"><option value="in_progress">In progress</option><option value="closed">Closed</option></select></label><label>Work notes<textarea name="note"></textarea></label><button>Save update</button></form>';
+    if ($role==='it' && in_array($t['status'],['pending_it','in_progress'],true)) echo '<form method="post" action="index.php?page=it_update" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="ticket_id" value="'.$id.'"><label>IT action<select name="status"><option value="in_progress">In progress</option><option value="return_user">Submit completed ticket to User</option><option value="submit_admin">Submit ticket to Admin for review</option></select></label><label>Work notes / handoff remarks<textarea name="note"></textarea></label><button>Submit update</button></form>';
     echo '</div>'; render_parts_panel($pdo,$t,$me); echo '<h2>History</h2><div class="panel"><table><tr><th>Date</th><th>Action</th><th>Remarks</th></tr>';
     $h=$pdo->prepare('SELECT h.*,u.full_name FROM ticket_history h JOIN users u ON u.id=h.user_id WHERE ticket_id=? ORDER BY h.created_at DESC'); $h->execute([$id]); foreach($h as $x) echo '<tr><td>'.e($x['created_at']).'</td><td>'.e($x['action']).' · '.e($x['full_name']).'</td><td>'.e($x['remarks']).'</td></tr>';
     echo '</table></div>'; layout_footer(); exit;
