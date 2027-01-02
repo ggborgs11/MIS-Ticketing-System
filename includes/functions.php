@@ -25,6 +25,11 @@ function notify_role(PDO $pdo, string $role, ?int $departmentId, int $ticketId, 
 }
 function ticket_ref(int $id): string { return 'MIS-'.date('Y').'-'.str_pad((string)$id,5,'0',STR_PAD_LEFT); }
 function status_label(string $s): string { return ucwords(str_replace('_',' ',$s)); }
+function is_department_approver(PDO $pdo, int $userId, int $departmentId): bool {
+    $s=$pdo->prepare('SELECT 1 FROM user_department_approvers WHERE user_id=? AND department_id=? LIMIT 1');
+    $s->execute([$userId,$departmentId]);
+    return (bool)$s->fetchColumn();
+}
 function role_label(string $role): string {
     return ['end_user'=>'User','department_head'=>'Department Approval','admin'=>'Admin','final_approval'=>'Final Approval','it'=>'IT','superuser'=>'Administrator'][$role] ?? status_label($role);
 }
