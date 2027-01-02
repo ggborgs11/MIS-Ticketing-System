@@ -17,7 +17,7 @@ if ($page==='login') {
             session_regenerate_id(true); unset($u['password_hash']); $_SESSION['user']=$u; redirect('index.php');
         } $error='Invalid username or password.';
     }
-    layout_header('Login'); echo '<section class="auth"><h1>Welcome back</h1>'.($error?'<p class="error">'.e($error).'</p>':'').'<form method="post"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><label>Username<input name="username" required></label><label>Password<input type="password" name="password" required></label><button>Sign in</button></form><p>New here? <a href="index.php?page=register">Create an account</a></p></section>'; layout_footer(); exit;
+    layout_header('Login'); echo '<section class="auth"><h1>Welcome to YPC IT HELPDESK</h1>'.($error?'<p class="error">'.e($error).'</p>':'').'<form method="post"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><label>Username<input name="username" required></label><label>Password<input type="password" name="password" required></label><button>Sign in</button></form><p>New here? <a href="index.php?page=register">Create an account</a></p></section>'; layout_footer(); exit;
 }
 if ($page==='register') {
     if (!empty($config['ypc_sso_enabled'])) { http_response_code(403); exit('Registration is managed centrally by YPC IT. Please contact IT.'); }
