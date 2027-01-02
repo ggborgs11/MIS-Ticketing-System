@@ -178,7 +178,12 @@ if ($page==='users') {
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         $action=$_POST['action']??'save';
         $id=(int)($_POST['id']??0);
-        if ($id===(int)$me['id']) {
+        if ($action==='create') {
+            $name=trim($_POST['full_name']??''); $username=trim($_POST['username']??''); $password=$_POST['password']??''; $newRole=$_POST['role']??'end_user'; $dept=(int)($_POST['department_id']??0);
+            $allowed=['end_user','department_head','admin','final_approval','it','superuser'];
+            if ($name==='' || $username==='' || strlen($password)<10 || !in_array($newRole,$allowed,true)) $notice='Enter a name, username, valid role and password of at least 10 characters.';
+            else { try { $q=$pdo->prepare('INSERT INTO users (full_name,username,password_hash,role,department_id,is_active) VALUES (?,?,?,?,?,1)'); $q->execute([$name,$username,password_hash($password,PASSWORD_DEFAULT),$newRole,$dept?:null]); redirect('index.php?page=users&saved=created'); } catch (PDOException $e) { $notice='Username may already be in use, or the account could not be created.'; } }
+        } elseif ($id===(int)$me['id']) {
             $notice='You cannot edit or delete your own account from this page.';
         } elseif ($action==='delete') {
             $check=$pdo->prepare('SELECT id FROM users WHERE id=?'); $check->execute([$id]);
@@ -213,12 +218,19 @@ if ($page==='users') {
         }
     }
     if (($_GET['saved']??'')==='updated') $notice='User account updated.';
+    if (($_GET['saved']??'')==='created') $notice='User account created.';
     if (($_GET['saved']??'')==='deleted') $notice='User account deleted.';
     $departments=get_departments($pdo);
-    $users=$pdo->query('SELECT * FROM users ORDER BY full_name')->fetchAll();
+    $search=trim($_GET['q']??'');
+    if ($search!=='') { $q=$pdo->prepare('SELECT * FROM users WHERE full_name LIKE ? OR username LIKE ? ORDER BY full_name'); $like='%'.$search.'%'; $q->execute([$like,$like]); $users=$q->fetchAll(); }
+    else $users=$pdo->query('SELECT * FROM users ORDER BY full_name')->fetchAll();
     layout_header('User management');
     echo '<div class="hero"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>User Management</h1><p>Edit user details, roles, departments and account status.</p></div></div>';
     if ($notice!=='') echo '<p class="notice">'.e($notice).'</p>';
+    echo '<section class="panel user-create"><h2>Create user account</h2><form method="post" class="inline-form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="create"><label>Full name<input name="full_name" required></label><label>Username<input name="username" required></label><label>Temporary password<input type="password" name="password" minlength="10" required></label><label>Role<select name="role">';
+    foreach (['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option value="'.$r.'">'.e(role_label($r)).'</option>';
+    echo '</select></label><label>Department<select name="department_id"><option value="">No department</option>'; foreach ($departments as $d) echo '<option value="'.(int)$d['id'].'">'.e($d['name']).'</option>'; echo '</select></label><button type="submit">Create user</button></form></section>';
+    echo '<form method="get" class="filters"><input type="hidden" name="page" value="users"><label>Search users<input name="q" value="'.e($search).'" placeholder="Name or username"></label><button type="submit">Search</button><a class="button" href="index.php?page=users">Clear</a></form>';
     echo '<div class="panel user-management"><div class="table-wrap"><table><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th><th>Active</th><th>Actions</th></tr>';
     foreach ($users as $u) {
         $formId='save-user-'.(int)$u['id'];
