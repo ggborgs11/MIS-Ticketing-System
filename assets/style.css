@@ -45,3 +45,20 @@ body.auth-page .auth input,body.auth-page .auth select{height:49px;padding:12px 
 body.auth-page .auth button{width:100%;height:47px;margin:4px 0 0;background:#285ca8;border-radius:9px}
 body.auth-page .auth p{margin-top:20px}
 @media(max-width:650px){.auth-top{padding:13px 16px;align-items:flex-start}.auth-top nav{gap:10px;flex-wrap:wrap;justify-content:flex-end;font-size:12px}body.auth-page .wrap{margin:42px auto 28px}body.auth-page .auth{padding:25px 20px}body.auth-page .auth h1{font-size:30px}}
+
+
+/* Final login overrides: Carpass visual treatment */
+body.auth-page{background-color:#f2f7fc!important;background-image:none!important;min-height:100vh;position:relative}
+body.auth-page:before{content:"";position:fixed;inset:0;background:url("yumex-logo.svg") center 50%/min(78vw,1050px) auto no-repeat;opacity:.055;pointer-events:none;z-index:0}
+body.auth-page .auth-top{display:flex!important;position:relative;z-index:2;background:#162541}
+body.auth-page .wrap{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;max-width:none;width:100%;min-height:calc(100vh - 62px);margin:0 auto;padding:45px 18px}
+body.auth-page .auth{width:min(100%,605px);max-width:605px;margin:0;padding:34px 40px 38px;background:#fff;border:1px solid #e4e7ec;border-radius:20px;box-shadow:0 14px 42px rgba(31,63,99,.10);overflow:visible}
+body.auth-page .auth:before{content:"";display:block;width:min(100%,360px);height:130px;margin:0 auto 12px;background:url("yumex-logo.svg") center/contain no-repeat}
+body.auth-page .auth h1{font-size:29px;line-height:1.2;text-align:left;color:#17243b;margin:0 0 22px}
+body.auth-page .auth form:before{display:none}
+body.auth-page .auth form{display:grid;gap:14px}
+body.auth-page .auth label{display:grid;gap:7px;color:#475467;font-size:14px;font-weight:700}
+body.auth-page .auth input,body.auth-page .auth select{height:51px;padding:12px 14px;border:1px solid #d0d5dd;border-radius:9px}
+body.auth-page .auth form button{width:100%;height:49px;margin:4px 0 0;background:#285ca8;border-radius:9px}
+body.auth-page .auth>p:not(.error) a{display:block;text-align:left;text-decoration:underline;background:transparent;color:#344b80;padding:0;font-weight:400}
+@media(max-width:650px){body.auth-page .wrap{min-height:calc(100vh - 62px);padding:32px 14px}body.auth-page .auth{padding:28px 22px}body.auth-page .auth:before{height:100px}body.auth-page .auth h1{font-size:27px}}
