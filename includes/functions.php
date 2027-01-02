@@ -43,13 +43,19 @@ function layout_header(string $title): void {
     if ($u) { $q=$pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0'); $q->execute([$u['id']]); $unread=(int)$q->fetchColumn(); }
     $authPage = !$u && in_array(strtolower($title), ['login','register'], true);
     $pageTitle = $authPage ? 'YPC IT Helpdesk' : $title.' · YPC IT Helpdesk';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css"></head><body class="'.($authPage?'auth-page':'app-page').'"><header class="top"><a class="brand" href="index.php">YPC IT Helpdesk</a><nav>';
-    if ($u) {
-        echo '<a href="index.php">Dashboard</a><a href="index.php?page=tickets">Tickets</a><a href="index.php?page=notifications">Notifications <span class="count">'.($unread?:'').'</span></a><a href="index.php?page=reports">History / Reports</a>';
-        if ($u['role']==='superuser') echo '<a href="index.php?page=users">Users</a><a href="index.php?page=departments">Departments</a>';
-        echo '<span class="who">'.e($u['full_name']).' · '.e(role_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
-    } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
-    echo '</nav></header>';
+    $portalUrl = rtrim((string)($config['ypc_portal_url'] ?? ''), '/');
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css"></head><body class="'.($authPage?'auth-page':'app-page').'">';
+    if ($authPage) {
+        echo '<header class="top auth-top"><a class="brand" href="index.php">YPC IT Helpdesk</a><nav><a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>'.($portalUrl!==''?'<a class="portal-return" href="'.e($portalUrl).'">← Return to YPC Portal</a>':'').'</nav></header>';
+    } else {
+        echo '<header class="top"><a class="brand" href="index.php">YPC IT Helpdesk</a><nav>';
+        if ($u) {
+            echo '<a href="index.php">Dashboard</a><a href="index.php?page=tickets">Tickets</a><a href="index.php?page=notifications">Notifications <span class="count">'.($unread?:'').'</span></a><a href="index.php?page=reports">History / Reports</a>';
+            if ($u['role']==='superuser') echo '<a href="index.php?page=users">Users</a><a href="index.php?page=departments">Departments</a>';
+            echo '<span class="who">'.e($u['full_name']).' · '.e(role_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
+        }
+        echo '</nav></header>';
+    }
     $publicKey = (string)($config['web_push']['public_key'] ?? '');
     if ($u && !empty($config['web_push']['enabled']) && $publicKey !== '') {
         echo '<div class="push-tools"><button type="button" id="enable-push" class="small">Enable desktop notifications</button><span id="push-status" role="status">Desktop notifications are not enabled on this browser.</span></div>';
