@@ -43,7 +43,9 @@ function layout_header(string $title): void {
     if ($u) { $q=$pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0'); $q->execute([$u['id']]); $unread=(int)$q->fetchColumn(); }
     $authPage = !$u && in_array(strtolower($title), ['login','register'], true);
     $pageTitle = $authPage ? 'YPC IT Helpdesk' : $title.' · YPC IT Helpdesk';
-    $portalUrl = rtrim((string)($config['ypc_portal_url'] ?? ''), '/');
+    $portalUrl = trim((string)($config['ypc_portal_url'] ?? ''));
+    if ($portalUrl === '' || str_contains($portalUrl, 'portal.example.com')) $portalUrl = '../YPC/';
+    $portalUrl = rtrim($portalUrl, '/').'/';
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css"></head><body class="'.($authPage?'auth-page':'app-page').'">';
     if ($authPage) {
         echo '<header class="top auth-top"><a class="brand" href="index.php">YPC IT Helpdesk</a><nav><a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>'.($portalUrl!==''?'<a class="portal-return" href="'.e($portalUrl).'">← Return to YPC Portal</a>':'').'</nav></header>';
