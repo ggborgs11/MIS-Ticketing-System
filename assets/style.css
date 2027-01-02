@@ -71,3 +71,31 @@ body.auth-page .auth h1{font-size:29px;line-height:1.2;margin:0 0 24px;color:#17
 /* Remove obsolete generated duplicate login title */
 body.auth-page .auth h1{font-size:29px!important;line-height:1.2!important}
 body.auth-page .auth h1:before,body.auth-page .auth h1:after{content:none!important;display:none!important}
+
+
+/* Carpass-style light blue login background and faded Yumex watermark */
+html body.auth-page{
+  background:#f1f7fd!important;
+  background-image:none!important;
+  min-height:100vh;
+}
+body.auth-page:before{
+  content:""!important;
+  display:block!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  background-image:url("./yumex-logo.svg")!important;
+  background-repeat:no-repeat!important;
+  background-position:center 54%!important;
+  background-size:min(72vw,980px) auto!important;
+  opacity:.065!important;
+}
+body.auth-page .auth-top,body.auth-page .wrap,body.auth-page .auth{
+  position:relative;
+  z-index:1;
+}
+@media(max-width:650px){
+ body.auth-page:before{background-size:92vw auto!important;background-position:center 45%!important;opacity:.045!important}
+}
