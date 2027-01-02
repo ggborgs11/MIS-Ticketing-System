@@ -149,7 +149,7 @@ if ($page==='departments') {
         WHERE u.role='department_head' AND u.is_active=1 ORDER BY d.name,u.full_name")->fetchAll();
     $eligible=$pdo->query("SELECT u.id,u.full_name,u.role,d.name AS department
         FROM users u LEFT JOIN departments d ON d.id=u.department_id
-        WHERE u.is_active=1 ORDER BY u.full_name")->fetchAll();
+        WHERE u.is_active=1 AND u.role IN ('end_user','department_head') ORDER BY u.full_name")->fetchAll();
     layout_header('Department management');
     echo '<div class="hero"><div><p class="eyebrow">SUPERUSER SETTINGS</p><h1>Department Management</h1><p>Add departments, update names and assign Department Approvers.</p></div></div>';
     if ($notice!=='') echo '<p class="notice">'.e($notice).'</p>';
