@@ -18,8 +18,12 @@ function notify_user(PDO $pdo, int $userId, int $ticketId, string $title, string
     send_browser_push($pdo, $userId, $title, $message, $ticketId);
 }
 function notify_role(PDO $pdo, string $role, ?int $departmentId, int $ticketId, string $title, string $message): void {
-    $sql='SELECT id FROM users WHERE role=? AND is_active=1'; $args=[$role];
-    if ($departmentId !== null) { $sql.=' AND department_id=?'; $args[]=$departmentId; }
+    $sql='SELECT DISTINCT u.id FROM users u'; $args=[$role];
+    if ($role==='department_head' && $departmentId !== null) {
+        $sql.=' JOIN user_department_approvers uda ON uda.user_id=u.id AND uda.department_id=?';
+        array_unshift($args,$departmentId);
+    }
+    $sql.=' WHERE u.role=? AND u.is_active=1';
     $s=$pdo->prepare($sql); $s->execute($args);
     foreach ($s->fetchAll() as $u) notify_user($pdo,(int)$u['id'],$ticketId,$title,$message);
 }
