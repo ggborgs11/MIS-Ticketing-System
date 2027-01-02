@@ -44,7 +44,7 @@ function layout_header(string $title): void {
     $authPage = !$u && in_array(strtolower($title), ['login','register'], true);
     $pageTitle = $authPage ? 'YPC IT Helpdesk' : $title.' · YPC IT Helpdesk';
     $portalUrl = trim((string)($config['ypc_portal_url'] ?? ''));
-    if ($portalUrl === '' || str_contains($portalUrl, 'portal.example.com')) $portalUrl = '../YPC/';
+    if ($portalUrl === '' || str_contains($portalUrl, 'portal.example.com')) $portalUrl = '../YPCPortal/';
     $portalUrl = rtrim($portalUrl, '/').'/';
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css"></head><body class="'.($authPage?'auth-page':'app-page').'">';
     if ($authPage) {
