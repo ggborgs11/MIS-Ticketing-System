@@ -56,7 +56,7 @@ if ($page==='decision' && $_SERVER['REQUEST_METHOD']==='POST') {
     $s=$pdo->prepare('SELECT * FROM tickets WHERE id=?'); $s->execute([$id]); $t=$s->fetch();
     $stages=['department_head'=>['pending_department','pending_admin'],'admin'=>['pending_admin','pending_final'],'final_approval'=>['pending_final','pending_it']];
     if (!$t) { http_response_code(404); exit('Ticket not found.'); }
-    if (isset($stages[$role]) && $t['status']===$stages[$role][0] && ($role!=='department_head' || (int)$t['department_id']===(int)$me['department_id'])) {
+    if (isset($stages[$role]) && $t['status']===$stages[$role][0] && ($role!=='department_head' || is_department_approver($pdo,(int)$me['id'],(int)$t['department_id']))) {
         if ($action==='approve') {
             $next=$stages[$role][1]; $pdo->prepare('UPDATE tickets SET status=? WHERE id=?')->execute([$next,$id]);
             $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],'approved',$remark,$t['status'],$next]);
@@ -115,8 +115,10 @@ if ($page==='departments') {
                 $person=$pdo->prepare("SELECT id FROM users WHERE id=? AND is_active=1 AND role IN ('end_user','department_head')"); $person->execute([$userId]);
                 if (!$check->fetchColumn() || !$person->fetchColumn()) $notice='Choose an existing department and an active End User or Department Approver.';
                 else {
-                    $s=$pdo->prepare("UPDATE users SET role='department_head',department_id=? WHERE id=?");
-                    $s->execute([$dept,$userId]);
+                    $s=$pdo->prepare("UPDATE users SET role='department_head' WHERE id=?");
+                    $s->execute([$userId]);
+                    $link=$pdo->prepare('INSERT IGNORE INTO user_department_approvers (user_id,department_id) VALUES (?,?)');
+                    $link->execute([$userId,$dept]);
                     redirect('index.php?page=departments&saved=head');
                 }
             } elseif ($action==='delete') {
@@ -142,8 +144,8 @@ if ($page==='departments') {
         (SELECT COUNT(*) FROM users u WHERE u.department_id=d.id) AS user_count,
         (SELECT COUNT(*) FROM tickets t WHERE t.department_id=d.id) AS ticket_count
         FROM departments d ORDER BY d.name")->fetchAll();
-    $heads=$pdo->query("SELECT u.id,u.full_name,u.department_id,d.name AS department
-        FROM users u LEFT JOIN departments d ON d.id=u.department_id
+    $heads=$pdo->query("SELECT u.id,u.full_name,uda.department_id,d.name AS department
+        FROM user_department_approvers uda JOIN users u ON u.id=uda.user_id JOIN departments d ON d.id=uda.department_id
         WHERE u.role='department_head' AND u.is_active=1 ORDER BY d.name,u.full_name")->fetchAll();
     $eligible=$pdo->query("SELECT u.id,u.full_name,u.role,d.name AS department
         FROM users u LEFT JOIN departments d ON d.id=u.department_id
@@ -160,7 +162,7 @@ if ($page==='departments') {
         echo '<div class="assigned-heads"><b>Department Approver'.(count($deptHeads)===1?'':'s').':</b> ';
         if ($deptHeads) echo e(implode(', ',array_column($deptHeads,'full_name'))); else echo '<span class="muted">Not assigned</span>';
         echo '</div>';
-        echo '<form method="post" class="form assign-form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="assign_head"><input type="hidden" name="department_id" value="'.(int)$d['id'].'"><label>Assign / move Department Approver<select name="user_id" required><option value="">Choose an active user</option>';
+        echo '<form method="post" class="form assign-form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="assign_head"><input type="hidden" name="department_id" value="'.(int)$d['id'].'"><label>Assign Department Approver<select name="user_id" required><option value="">Choose an active user</option>';
         foreach ($eligible as $person) echo '<option value="'.(int)$person['id'].'">'.e($person['full_name'].' — '.($person['department']?:'No department').' ('.role_label($person['role']).')').'</option>';
         echo '</select></label><button class="small">Assign Department Approver</button></form>';
         $canDelete=((int)$d['user_count']===0 && (int)$d['ticket_count']===0);
@@ -173,12 +175,17 @@ if ($page==='departments') {
 }
 
 if ($page==='users') {
-    require_role(['superuser','final_approval']);
+    require_role(['superuser']);
     $notice='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         $action=$_POST['action']??'save';
         $id=(int)($_POST['id']??0);
-        if ($id===(int)$me['id']) {
+        if ($action==='create') {
+            $name=trim($_POST['full_name']??''); $username=trim($_POST['username']??''); $password=$_POST['password']??''; $newRole=$_POST['role']??'end_user'; $dept=(int)($_POST['department_id']??0);
+            $allowed=['end_user','department_head','admin','final_approval','it','superuser'];
+            if ($name==='' || $username==='' || strlen($password)<10 || !in_array($newRole,$allowed,true)) $notice='Enter a name, username, valid role and password of at least 10 characters.';
+            else { try { $q=$pdo->prepare('INSERT INTO users (full_name,username,password_hash,role,department_id,is_active) VALUES (?,?,?,?,?,1)'); $q->execute([$name,$username,password_hash($password,PASSWORD_DEFAULT),$newRole,$dept?:null]); redirect('index.php?page=users&saved=created'); } catch (PDOException $e) { $notice='Username may already be in use, or the account could not be created.'; } }
+        } elseif ($id===(int)$me['id']) {
             $notice='You cannot edit or delete your own account from this page.';
         } elseif ($action==='delete') {
             $check=$pdo->prepare('SELECT id FROM users WHERE id=?'); $check->execute([$id]);
@@ -213,12 +220,19 @@ if ($page==='users') {
         }
     }
     if (($_GET['saved']??'')==='updated') $notice='User account updated.';
+    if (($_GET['saved']??'')==='created') $notice='User account created.';
     if (($_GET['saved']??'')==='deleted') $notice='User account deleted.';
     $departments=get_departments($pdo);
-    $users=$pdo->query('SELECT * FROM users ORDER BY full_name')->fetchAll();
+    $search=trim($_GET['q']??'');
+    if ($search!=='') { $q=$pdo->prepare('SELECT * FROM users WHERE full_name LIKE ? OR username LIKE ? ORDER BY full_name'); $like='%'.$search.'%'; $q->execute([$like,$like]); $users=$q->fetchAll(); }
+    else $users=$pdo->query('SELECT * FROM users ORDER BY full_name')->fetchAll();
     layout_header('User management');
     echo '<div class="hero"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>User Management</h1><p>Edit user details, roles, departments and account status.</p></div></div>';
     if ($notice!=='') echo '<p class="notice">'.e($notice).'</p>';
+    echo '<section class="panel user-create"><h2>Create user account</h2><form method="post" class="inline-form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="create"><label>Full name<input name="full_name" required></label><label>Username<input name="username" required></label><label>Temporary password<input type="password" name="password" minlength="10" required></label><label>Role<select name="role">';
+    foreach (['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option value="'.$r.'">'.e(role_label($r)).'</option>';
+    echo '</select></label><label>Department<select name="department_id"><option value="">No department</option>'; foreach ($departments as $d) echo '<option value="'.(int)$d['id'].'">'.e($d['name']).'</option>'; echo '</select></label><button type="submit">Create user</button></form></section>';
+    echo '<form method="get" class="filters"><input type="hidden" name="page" value="users"><label>Search users<input name="q" value="'.e($search).'" placeholder="Name or username"></label><button type="submit">Search</button><a class="button" href="index.php?page=users">Clear</a></form>';
     echo '<div class="panel user-management"><div class="table-wrap"><table><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th><th>Active</th><th>Actions</th></tr>';
     foreach ($users as $u) {
         $formId='save-user-'.(int)$u['id'];
@@ -241,10 +255,10 @@ if ($page==='new_ticket') {
 if ($page==='ticket') {
     $id=(int)($_GET['id']??0); $s=$pdo->prepare('SELECT t.*,u.full_name requester,d.name department FROM tickets t JOIN users u ON u.id=t.requester_id LEFT JOIN departments d ON d.id=t.department_id WHERE t.id=?'); $s->execute([$id]); $t=$s->fetch();
     if (!$t) { http_response_code(404); exit('Not found'); }
-    $canSee=$role==='superuser'||$role==='admin'||$role==='final_approval'||$role==='it'||(int)$t['requester_id']===(int)$me['id']||($role==='department_head'&&(int)$t['department_id']===(int)$me['department_id']);
+    $canSee=$role==='superuser'||$role==='admin'||$role==='final_approval'||$role==='it'||(int)$t['requester_id']===(int)$me['id']||($role==='department_head'&&is_department_approver($pdo,(int)$me['id'],(int)$t['department_id']));
     if (!$canSee) { http_response_code(403); exit('Forbidden'); }
     layout_header(ticket_ref($id)); echo '<h1>'.e(ticket_ref($id)).' · '.e($t['title']).'</h1><div class="panel"><p><b>Requester:</b> '.e($t['requester']).' &nbsp; <b>Department:</b> '.e($t['department']).'</p><p><b>Status:</b> '.e(status_label($t['status'])).' &nbsp; <b>Priority:</b> '.e($t['priority']).'</p><p>'.nl2br(e($t['description'])).'</p>';
-    if (($role==='department_head' && $t['status']==='pending_department' && (int)$t['department_id']===(int)$me['department_id']) || ($role==='admin'&&$t['status']==='pending_admin') || ($role==='final_approval'&&$t['status']==='pending_final')) {
+    if (($role==='department_head' && $t['status']==='pending_department' && is_department_approver($pdo,(int)$me['id'],(int)$t['department_id'])) || ($role==='admin'&&$t['status']==='pending_admin') || ($role==='final_approval'&&$t['status']==='pending_final')) {
         echo '<form method="post" action="index.php?page=decision" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="ticket_id" value="'.$id.'"><label>Remarks (required for rejection)<textarea name="remark"></textarea></label><button name="action" value="approve">Approve</button><button class="danger" name="action" value="reject">Reject</button></form>';
     }
     if ($role==='it' && in_array($t['status'],['pending_it','in_progress'],true)) echo '<form method="post" action="index.php?page=it_update" class="form"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="ticket_id" value="'.$id.'"><label>IT action<select name="status"><option value="in_progress">In progress</option><option value="return_user">Submit completed ticket to User</option><option value="submit_admin">Submit ticket to Admin for review</option></select></label><label>Work notes / handoff remarks<textarea name="note"></textarea></label><button>Submit update</button></form>';
@@ -263,7 +277,7 @@ if ($page==='reports') {
     $sql='SELECT t.*,u.full_name requester,d.name department FROM tickets t JOIN users u ON u.id=t.requester_id LEFT JOIN departments d ON d.id=t.department_id WHERE DATE(t.created_at) BETWEEN ? AND ?'; $args=[$from,$to];
     if ($dept) { $sql.=' AND t.department_id=?'; $args[]=$dept; }
     if ($role==='end_user') { $sql.=' AND t.requester_id=?'; $args[]=$me['id']; }
-    if ($role==='department_head') { $sql.=' AND t.department_id=?'; $args[]=$me['department_id']; }
+    if ($role==='department_head') { $sql.=' AND EXISTS (SELECT 1 FROM user_department_approvers uda WHERE uda.user_id=? AND uda.department_id=t.department_id)'; $args[]=$me['id']; }
     $sql.=' ORDER BY t.created_at DESC'; $s=$pdo->prepare($sql); $s->execute($args);
     layout_header('History and reports'); echo '<h1>Ticket history / reports</h1><form class="filters" method="get"><input type="hidden" name="page" value="reports"><label>From<input type="date" name="from" value="'.e($from).'"></label><label>To<input type="date" name="to" value="'.e($to).'"></label><label>Department<select name="department_id"><option value="0">All</option>'; foreach(get_departments($pdo) as $d) echo '<option value="'.$d['id'].'" '.($dept===$d['id']?'selected':'').'>'.e($d['name']).'</option>'; echo '</select></label><button>Filter</button><button type="button" onclick="window.print()">Print</button></form><div class="panel"><table><tr><th>Reference</th><th>Subject</th><th>Requester</th><th>Department</th><th>Status</th><th>Date</th></tr>';
     foreach($s as $t) echo '<tr><td><a href="index.php?page=ticket&id='.$t['id'].'">'.e(ticket_ref((int)$t['id'])).'</a></td><td>'.e($t['title']).'</td><td>'.e($t['requester']).'</td><td>'.e($t['department']).'</td><td>'.e(status_label($t['status'])).'</td><td>'.e($t['created_at']).'</td></tr>';
@@ -272,12 +286,12 @@ if ($page==='reports') {
 
 layout_header('Dashboard');
 echo '<div class="hero"><div><p class="eyebrow">WORKFLOW OVERVIEW</p><h1>Hello, '.e($me['full_name']).'</h1><p>Track requests, approvals and IT work in one place.</p></div><a class="button" href="index.php?page=new_ticket">＋ New ticket</a></div>';
-$counts=$pdo->prepare('SELECT status,COUNT(*) total FROM tickets WHERE 1=1'.($role==='end_user'?' AND requester_id=?':($role==='department_head'?' AND department_id=?':'')).' GROUP BY status');
-$args=$role==='end_user'?[$me['id']]:($role==='department_head'?[$me['department_id']]:[]); $counts->execute($args);
+$counts=$pdo->prepare('SELECT status,COUNT(*) total FROM tickets WHERE 1=1'.($role==='end_user'?' AND requester_id=?':($role==='department_head'?' AND EXISTS (SELECT 1 FROM user_department_approvers uda WHERE uda.user_id=? AND uda.department_id=tickets.department_id)':'')).' GROUP BY status');
+$args=$role==='end_user'?[$me['id']]:($role==='department_head'?[$me['id']]:[]); $counts->execute($args);
 echo '<div class="stats">'; foreach($counts as $c) echo '<div class="stat"><span>'.e(status_label($c['status'])).'</span><strong>'.(int)$c['total'].'</strong></div>'; echo '</div>';
 $where='1=1'; $args=[];
 if ($role==='end_user') { $where.=' AND t.requester_id=?'; $args[]=$me['id']; }
-elseif ($role==='department_head') { $where.=' AND t.department_id=?'; $args[]=$me['department_id']; }
+elseif ($role==='department_head') { $where.=' AND EXISTS (SELECT 1 FROM user_department_approvers uda WHERE uda.user_id=? AND uda.department_id=t.department_id)'; $args[]=$me['id']; }
 elseif ($role==='admin') $where.=" AND t.status IN ('pending_admin','pending_parts_admin','pending_parts_fulfilment')";
 elseif ($role==='final_approval') $where.=" AND t.status IN ('pending_final','pending_parts_final')";
 elseif ($role==='it') $where.=" AND t.status IN ('pending_it','in_progress')";
