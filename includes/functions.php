@@ -46,7 +46,7 @@ function layout_header(string $title): void {
     $portalUrl = trim((string)($config['ypc_portal_url'] ?? ''));
     if ($portalUrl === '' || str_contains($portalUrl, 'portal.example.com')) $portalUrl = '../YPCPortal/';
     $portalUrl = rtrim($portalUrl, '/').'/';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css?v=carpass-login-3"></head><body class="'.($authPage?'auth-page':'app-page').'">';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css?v=carpass-login-4"></head><body class="'.($authPage?'auth-page':'app-page').'">';
     if ($authPage) {
         echo '<header class="top auth-top"><a class="brand" href="index.php">YPC IT Helpdesk</a><nav><a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>'.($portalUrl!==''?'<a class="portal-return" href="'.e($portalUrl).'">← Return to YPC Portal</a>':'').'</nav></header>';
     } else {
