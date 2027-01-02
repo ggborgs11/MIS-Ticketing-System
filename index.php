@@ -173,7 +173,7 @@ if ($page==='departments') {
 }
 
 if ($page==='users') {
-    require_role(['superuser','final_approval']);
+    require_role(['superuser']);
     $notice='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         $action=$_POST['action']??'save';
