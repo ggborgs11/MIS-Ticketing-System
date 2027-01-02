@@ -26,7 +26,7 @@ function notify_role(PDO $pdo, string $role, ?int $departmentId, int $ticketId, 
 function ticket_ref(int $id): string { return 'MIS-'.date('Y').'-'.str_pad((string)$id,5,'0',STR_PAD_LEFT); }
 function status_label(string $s): string { return ucwords(str_replace('_',' ',$s)); }
 function role_label(string $role): string {
-    return ['department_head'=>'Department Approver','final_approval'=>'Final Approver'][$role] ?? status_label($role);
+    return ['end_user'=>'User','department_head'=>'Department Approval','admin'=>'Admin','final_approval'=>'Final Approval','it'=>'IT','superuser'=>'Administrator'][$role] ?? status_label($role);
 }
 function layout_header(string $title): void {
     $u=user(); global $config,$pdo;
@@ -37,7 +37,7 @@ function layout_header(string $title): void {
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'.e(csrf_token()).'"><title>'.e($pageTitle).'</title><link rel="stylesheet" href="assets/style.css"></head><body class="'.($authPage?'auth-page':'app-page').'"><header class="top"><a class="brand" href="index.php">YPC IT Helpdesk</a><nav>';
     if ($u) {
         echo '<a href="index.php">Dashboard</a><a href="index.php?page=tickets">Tickets</a><a href="index.php?page=notifications">Notifications <span class="count">'.($unread?:'').'</span></a><a href="index.php?page=reports">History / Reports</a>';
-        if (in_array($u['role'],['superuser','final_approval'],true)) echo '<a href="index.php?page=users">Users</a>'; if ($u['role']==='superuser') echo '<a href="index.php?page=departments">Departments</a>';
+        if ($u['role']==='superuser') echo '<a href="index.php?page=users">Users</a><a href="index.php?page=departments">Departments</a>';
         echo '<span class="who">'.e($u['full_name']).' · '.e(role_label($u['role'])).'</span><a href="index.php?page=logout">Sign out</a>';
     } else echo '<a href="index.php?page=login">Login</a><a href="index.php?page=register">Register</a>';
     echo '</nav></header>';
